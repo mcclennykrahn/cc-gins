@@ -293,3 +293,25 @@ def test_near_grid_metadata_and_history_are_bounded():
     nav.cal.history = [np.ones(3) for _ in range(3)]
     nav._record(nav.decisions, dict(t=.1))
     assert len(nav.cal.history)==2
+
+
+def test_startup_gnss_reference_and_calibration_are_independent_of_clock_origin():
+    sc = make_scenario(713, duration=4., outages=[(0., 3.)])
+    cfg = Config(pseudo='learned_vel', aci=True, gnss_aci=True,
+                 gnss_gate=1e20, dr_reset_period=2., monitor='dual', cusum_h=1e9)
+    net = model()
+    batch = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, cfg, model=net)
+    assert np.all(np.isinf(batch.extra['since_gnss'][batch.t < 3.]))
+    assert batch.extra['since_gnss'][batch.t == 3.].item() == 0.
+
+    shift = 100.
+    sc.truth = replace(sc.truth, t=sc.truth.t + shift)
+    sc.imu = replace(sc.imu, t=sc.imu.t + shift)
+    sc.gnss = replace(sc.gnss, t=sc.gnss.t + shift)
+    shifted = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, cfg, model=net)
+    nav = drive(sc, cfg, net)
+    np.testing.assert_allclose(batch.p_est, shifted.p_est, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(batch.stat_q, shifted.stat_q, rtol=0, atol=1e-10)
+    np.testing.assert_allclose(nav.get_state().position, shifted.p_est[-1], rtol=0, atol=1e-10)
+    assert not any(row['eligible'] for row in nav.decisions + nav.gnss_decisions)
+    assert not any(row['eligible'] for row in shifted.extra['gnss_aci'])

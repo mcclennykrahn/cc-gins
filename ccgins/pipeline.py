@@ -15,6 +15,7 @@ from .geometry import euler_to_rot
 from .integrity import Cusum, GuardReferenceHealth, dr_statistic
 from .learning import WINDOW
 from .sim import DEG
+from .timing import aci_outage_time
 from .range_coupling import BaselineRangeCoupler
 from .zupt import AdaptiveZeroVelocity, zupt_update, mounted_odometry_update, OdometryStopGuard
 
@@ -236,15 +237,18 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     gnss_cal = GNSSACICalibrator(alpha=cfg.aci_alpha, gamma=cfg.aci_gamma, window=cfg.aci_window) if cfg.gnss_aci else None
     gnss_cal_trace = []
     gnss_at = {int(k): m for m, k in enumerate(gnss.idx)}
-    t_last_gnss = 0.0
+    start_time = truth.t[0]
+    warmup_end = start_time + 30.0
+    t_last_gnss = -np.inf
     rejects = 0
     cus = Cusum(cfg.cusum_k, cfg.cusum_h, recovery_epochs=cfg.recovery_epochs,
                 recovery_q=cfg.recovery_q)
     B = A.copy() if cfg.monitor == "dual" else None
-    t_last_reset = 0.0
+    t_last_reset = start_time
     alarm_time = None
     recovery_times = []
-    grh = GuardReferenceHealth(cfg.guard_ref_max_age) if cfg.guard_ref_health else None
+    grh = (GuardReferenceHealth(cfg.guard_ref_max_age, start_t=start_time)
+           if cfg.guard_ref_health else None)
     guard_ref_fallbacks = 0
     guard_ref_first_fallback = None
 
@@ -342,7 +346,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             if ok and cfg.pseudo == "hybrid":
                 n_pseudo += 1
                 h, H = bvm(A, (0, 1, 2))
-                healthy_ref = (tau < 1.5) and (t > 30.0) and (not cus.alarm) and ref_ok
+                healthy_ref = (tau < 1.5) and (t > warmup_end) and (not cus.alarm) and ref_ok
                 if cfg.aci and healthy_ref:
                     c = np.einsum("ij,jk,ik->i", H[:1], A.P, H[:1])
                     cal.observe(z[:1] - h[:1], s2[:1], c)
@@ -356,7 +360,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                             bias_latched = cfg.hybrid_bias_latch
                         elif zb < 0.5 * cfg.hybrid_bias_z and not bias_latched:
                             bias_bad = False
-                out_t = 0.0 if tau < 1.5 else tau
+                out_t = aci_outage_time(tau, t - start_time)
                 vf = cal.effective_var(s2[:1], out_t)
                 if cfg.corr_scale is not None:
                     vf = vf * float(cfg.corr_scale[0])
@@ -387,11 +391,11 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     B.update(zzB[sel] - hB[sel], HB[sel], np.diag(vvB[sel]))
             elif ok:
                 h, H = bvm(A, chans)
-                healthy_ref = (tau < 1.5) and (t > 30.0) and (not cus.alarm) and ref_ok
+                healthy_ref = (tau < 1.5) and (t > warmup_end) and (not cus.alarm) and ref_ok
                 if cfg.aci and healthy_ref:
                     c = np.einsum("ij,jk,ik->i", H, A.P, H)
                     cal.observe(z - h, s2, c)
-                out_t = 0.0 if tau < 1.5 else tau
+                out_t = aci_outage_time(tau, t - start_time)
                 ref_fallback = cfg.pseudo == "learned_vel" and grh is not None and not ref_ok
                 if ref_fallback:
                     # No trustworthy reference: drop learned forward aiding and
@@ -485,7 +489,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                         if coupler.monitor.alarm and range_alarm_time is None:
                             range_alarm_time = float(t)
                     if gnss_cal is not None:
-                        eligible = info.accepted and not force and not cus.alarm and t > 30.0
+                        eligible = info.accepted and not force and not cus.alarm and t > warmup_end
                         if eligible:
                             gnss_cal.observe(residual, Rm, projected)
                         gnss_cal_trace.append(dict(t=float(t), kappa_used=kappa_used,
@@ -545,7 +549,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             logs["ve"].append(A.v.copy())
             logs["vt"].append(truth.v[kk].copy())
             logs["vb"].append(A.R.T @ A.v)
-            # Match the posterior state above, including a fix accepted at t.
+            # Posterior age is infinite until the first accepted GNSS fix.
             logs["tg"].append(t - t_last_gnss)
 
     rt = (time.perf_counter() - t0) / (n - 1) * 1e6

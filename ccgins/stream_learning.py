@@ -12,6 +12,7 @@ from .aci import ACICalibrator, GNSSACICalibrator
 from .integrity import Cusum, GuardReferenceHealth, dr_statistic
 from .learning import WINDOW, predict, roll_pitch
 from .stream import StreamingNavigator, _EPS
+from .timing import aci_outage_time
 
 
 class LearnedStreamingNavigator(StreamingNavigator):
@@ -192,16 +193,11 @@ class LearnedStreamingNavigator(StreamingNavigator):
         h, H = self._body(self.filter, ch)
         tau = t-self.last_gnss
         ref_ok = self._guard_ref_ok(t)
-        healthy = tau < 1.5 and t > 30. and not self.cusum.alarm and ref_ok
+        healthy = tau < 1.5 and t > self.start_time + 30. and not self.cusum.alarm and ref_ok
         before = self.cal.kappa.copy()
         if healthy:
             self.cal.observe(z-h, s2, np.einsum('ij,jk,ik->i', H, self.filter.P, H))
-        outage = 0. if tau < 1.5 else tau
-        # No reference ever received: retain nominal kappa without infinite inflation.
-        if not np.isfinite(outage):
-            outage = t-self.start_time
-            if outage < 1.5:
-                outage = 0.
+        outage = aci_outage_time(tau, t - self.start_time)
         ref_fallback = (not nhc) and self.guard_ref is not None and not ref_ok
         if ref_fallback:
             # Untrustworthy reference: retain lateral/vertical fixed NHC and drop
@@ -251,7 +247,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
         h, H = self._body(self.filter, [0, 1, 2])
         tau = t-self.last_gnss
         ref_ok = self._guard_ref_ok(t)
-        healthy = tau < 1.5 and t > 30. and not self.cusum.alarm and ref_ok
+        healthy = tau < 1.5 and t > self.start_time + 30. and not self.cusum.alarm and ref_ok
         if healthy:
             self.cal.observe(mu[:1]-h[:1], var[:1],
                 np.einsum('ij,jk,ik->i', H[:1], self.filter.P, H[:1]))
@@ -267,9 +263,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
                         self.bias_latched = self.cfg.hybrid_bias_latch
                     elif score < self.cfg.hybrid_bias_z/2 and not self.bias_latched:
                         self.bias_bad = False
-        outage = 0. if tau < 1.5 else (tau if np.isfinite(tau) else t-self.start_time)
-        if not np.isfinite(tau) and outage < 1.5:
-            outage = 0.
+        outage = aci_outage_time(tau, t - self.start_time)
         def variance(v):
             forward = self.cal.effective_var(v[:1], outage)[0]
             if self.cfg.corr_scale is not None:
@@ -339,7 +333,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
             self._rejects = 0 if accepted else self._rejects+1
             if accepted:
                 self.last_gnss = self.t
-            eligible = accepted and not forced and not self.cusum.alarm and self.t > 30.
+            eligible = accepted and not forced and not self.cusum.alarm and self.t > self.start_time + 30.
             if self.gnss_cal is not None and eligible:
                 self.gnss_cal.observe(residual, cov, C)
         if self.guard_ref is not None:

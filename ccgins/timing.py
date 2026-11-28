@@ -26,3 +26,9 @@ def at_or_after(t, boundary):
 def in_window(t, start, end):
     """Select a half-open time window [start, end) with roundoff tolerance."""
     return at_or_after(t, start) & (t < _lower_boundary(end))
+
+
+def aci_outage_time(reference_age, elapsed):
+    """Use elapsed run time for inflation while awaiting the first accepted fix."""
+    age = reference_age if np.isfinite(reference_age) else elapsed
+    return 0.0 if age < 1.5 else age
