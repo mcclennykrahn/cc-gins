@@ -48,3 +48,24 @@ def test_coarse_grid_imu_reconstructs_near_half_turn():
 def test_trajectory_rejects_invalid_grid_inputs(kwargs):
     with pytest.raises(ValueError, match="trajectory requires"):
         generate_trajectory(**kwargs)
+
+
+@pytest.mark.parametrize('field,value', [
+    ('mp_tau', 0.), ('mp_tau', -1.), ('mp_tau', np.inf), ('mp_tau', np.nan),
+    ('sigma_h', -1.), ('sigma_h', np.inf), ('sigma_v', np.nan),
+    ('mp_sigma', -1.), ('mp_sigma', np.inf),
+])
+def test_gnss_rejects_invalid_noise_model(field, value):
+    from ccgins.sim import GnssSpec, simulate_gnss
+    truth = generate_trajectory(duration=3., dt=.1)
+    with pytest.raises(ValueError, match='GNSS noise'):
+        simulate_gnss(truth, GnssSpec(**{field: value}))
+
+
+def test_gnss_zero_noise_keeps_exact_antenna_positions():
+    from ccgins.sim import GnssSpec, simulate_gnss
+    truth = generate_trajectory(duration=3., dt=.1)
+    spec = GnssSpec(sigma_h=0., sigma_v=0., mp_sigma=0.)
+    gnss = simulate_gnss(truth, spec)
+    expected = truth.p[gnss.idx] + np.einsum('nij,j->ni', truth.R[gnss.idx], spec.lever_arm)
+    np.testing.assert_array_equal(gnss.pos, expected)

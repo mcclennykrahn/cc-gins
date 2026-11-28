@@ -204,6 +204,10 @@ def simulate_imu(truth: Truth, spec: ImuSpec, seed: int = 0, noise: bool = True)
 
 
 def simulate_gnss(truth: Truth, spec: GnssSpec, seed: int = 0) -> GnssData:
+    noise_sigmas = np.array([spec.sigma_h, spec.sigma_v, spec.mp_sigma])
+    if (not np.isfinite(noise_sigmas).all() or np.any(noise_sigmas < 0)
+            or not np.isfinite(spec.mp_tau) or spec.mp_tau <= 0):
+        raise ValueError("GNSS noise requires finite nonnegative sigmas and finite positive mp_tau")
     if not np.isfinite(spec.rate_hz) or spec.rate_hz <= 0:
         raise ValueError("GNSS rate must be finite and positive")
     if spec.rate_hz > 1.0 / truth.dt:
