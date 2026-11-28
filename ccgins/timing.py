@@ -2,6 +2,14 @@
 import numpy as np
 
 
+def outage_end(start: float, duration: float) -> float:
+    """Validate an outage and return its representable exclusive end."""
+    end = start + duration
+    if not (np.isfinite(start) and np.isfinite(end) and 0 <= start < end):
+        raise ValueError("outage requires finite boundaries with 0 <= start < end")
+    return end
+
+
 def _lower_boundary(boundary):
     # Grid multiplication and adding outage start to duration can round in
     # opposite directions. Allow two representable values without grid snapping.

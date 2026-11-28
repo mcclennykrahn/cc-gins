@@ -105,3 +105,16 @@ def test_outage_details_use_same_scoring_window_as_summary():
     assert outage["coverage95_h"] == .5
     with pytest.raises(CliError, match="after the last logged epoch"):
         _extend_metrics(log, [], t_start=11.)
+
+
+@pytest.mark.parametrize("outage", [
+    [float("nan"), 1.], [1., float("inf")], [1e308, 1e308], [1., 1e-20],
+])
+def test_cli_rejects_invalid_outage_boundaries(outage):
+    with pytest.raises(CliError, match=r"outage\[0\].*finite boundaries"):
+        _build_inputs({"gnss": {"outages": [outage]}})
+
+
+def test_cli_rejects_nonfinite_antenna_lever():
+    with pytest.raises(CliError, match="gnss.lever_arm.*finite"):
+        _build_inputs({"gnss": {"lever_arm": [0., float("inf"), 1.]}})

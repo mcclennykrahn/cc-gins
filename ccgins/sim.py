@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .timing import in_window
+from .timing import in_window, outage_end
 
 from .geometry import euler_to_rot, so3_exp, so3_log
 
@@ -204,6 +204,10 @@ def simulate_imu(truth: Truth, spec: ImuSpec, seed: int = 0, noise: bool = True)
 
 
 def simulate_gnss(truth: Truth, spec: GnssSpec, seed: int = 0) -> GnssData:
+    lever_arm = np.asarray(spec.lever_arm, dtype=float)
+    if lever_arm.shape != (3,) or not np.isfinite(lever_arm).all():
+        raise ValueError("GNSS lever arm requires three finite body-frame components")
+    outage_windows = [(start, outage_end(start, duration)) for start, duration in spec.outages]
     noise_sigmas = np.array([spec.sigma_h, spec.sigma_v, spec.mp_sigma])
     if (not np.isfinite(noise_sigmas).all() or np.any(noise_sigmas < 0)
             or not np.isfinite(spec.mp_tau) or spec.mp_tau <= 0):
@@ -224,11 +228,11 @@ def simulate_gnss(truth: Truth, spec: GnssSpec, seed: int = 0) -> GnssData:
     mp = np.zeros((m, 3))
     for k in range(1, m):
         mp[k] = a * mp[k - 1] + np.sqrt(1 - a * a) * spec.mp_sigma * rng.standard_normal(3)
-    ant = truth.p[idx] + np.einsum("nij,j->ni", truth.R[idx], spec.lever_arm)
+    ant = truth.p[idx] + np.einsum("nij,j->ni", truth.R[idx], lever_arm)
     pos = ant + white + mp
     valid = np.ones(m, bool)
-    for (s, dur) in spec.outages:
-        valid &= ~in_window(t, s, s + dur)
+    for start, end in outage_windows:
+        valid &= ~in_window(t, start, end)
     spoofed = np.zeros(m, bool)
     if spec.spoof_start is not None:
         spoofed = t >= spec.spoof_start

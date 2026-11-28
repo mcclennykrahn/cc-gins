@@ -69,3 +69,18 @@ def test_gnss_zero_noise_keeps_exact_antenna_positions():
     gnss = simulate_gnss(truth, spec)
     expected = truth.p[gnss.idx] + np.einsum('nij,j->ni', truth.R[gnss.idx], spec.lever_arm)
     np.testing.assert_array_equal(gnss.pos, expected)
+
+
+@pytest.mark.parametrize("options, diagnostic", [
+    ({"outages": [(float("nan"), 1.)]}, "outage"),
+    ({"outages": [(1., float("inf"))]}, "outage"),
+    ({"outages": [(1., 1e-20)]}, "outage"),
+    ({"lever_arm": [0., float("nan"), 1.]}, "lever arm"),
+    ({"lever_arm": [0., 1.]}, "lever arm"),
+])
+def test_gnss_rejects_invalid_schedule_or_antenna(options, diagnostic):
+    from ccgins.sim import GnssSpec, simulate_gnss
+
+    truth = generate_trajectory(duration=3., dt=.1)
+    with pytest.raises(ValueError, match=diagnostic):
+        simulate_gnss(truth, GnssSpec(**options))

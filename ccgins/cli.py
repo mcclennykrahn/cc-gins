@@ -21,7 +21,7 @@ import numpy as np
 import yaml
 
 from .metrics import CHI2_2_95, summarize
-from .timing import at_or_after, in_window
+from .timing import at_or_after, in_window, outage_end
 from .pipeline import Config, run
 from .sim import GnssSpec, ImuSpec, generate_trajectory, simulate_gnss, simulate_imu
 
@@ -79,8 +79,10 @@ def _parse_outages(raw: Any) -> list[tuple[float, float]]:
         else:
             raise CliError(f"outage[{i}] must be {{start, duration}} or [start, duration]")
         start, duration = float(start), float(duration)
-        if start < 0 or duration <= 0:
-            raise CliError(f"outage[{i}] must have start >= 0 and duration > 0")
+        try:
+            outage_end(start, duration)
+        except ValueError as exc:
+            raise CliError(f"outage[{i}]: {exc}") from exc
         outages.append((start, duration))
     return outages
 
@@ -127,8 +129,9 @@ def _build_inputs(raw: dict, *, seed_override: int | None = None,
                    if k in {"rate_hz", "sigma_h", "sigma_v", "mp_sigma", "mp_tau", "lever_arm"}}
     if "lever_arm" in gnss_kwargs:
         gnss_kwargs["lever_arm"] = np.asarray(gnss_kwargs["lever_arm"], dtype=float)
-        if gnss_kwargs["lever_arm"].shape != (3,):
-            raise CliError("gnss.lever_arm must contain 3 numbers")
+        lever_arm = gnss_kwargs["lever_arm"]
+        if lever_arm.shape != (3,) or not np.isfinite(lever_arm).all():
+            raise CliError("gnss.lever_arm must contain 3 finite numbers")
     gnss_spec = GnssSpec(outages=outages,
                          spoof_start=None if spoof_start is None else float(spoof_start),
                          spoof_rate=spoof_rate, spoof_dir_deg=spoof_dir, **gnss_kwargs)
