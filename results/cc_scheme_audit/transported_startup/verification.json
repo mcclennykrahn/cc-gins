@@ -1,0 +1,21 @@
+{
+  "candidate_id": "scheme_transported_startup",
+  "new_work": true,
+  "paired_seeds": [
+    900,
+    128001,
+    128002
+  ],
+  "paired_budgets_exact": true,
+  "paired_signed_traces_exact": true,
+  "trace_sha256": {
+    "900": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "128001": "f14c4fd1a7d15bc5b08253bcc29fc0aa175522ed4f54244d4b6bbb2604787605",
+    "128002": "dea902370147e5cfb4f0c1ca86e10756a4aaea505f54bbfeed38b7a9420be905"
+  },
+  "pytest": "430 passed in 91.72s (0:01:31)",
+  "independent_code_review": "PASS",
+  "audit_complete": false,
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

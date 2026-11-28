@@ -1,0 +1,12 @@
+{
+  "candidate_id": "scheme_transported_startup",
+  "new_work": true,
+  "production_changed": false,
+  "baseline_commit": "12a9e93df2aef57186852a0a8d05826b7515a72e",
+  "paired_seeds": [900, 128001, 128002],
+  "startup_seeds": [900, 128001, 128002, 128003, 128004, 128005, 128006, 128007, 128008, 128009, 128010, 128011, 128012, 128013, 128014, 128015, 128016],
+  "protocol": "No tuning. Presumed stationary specific force prefix [0,4.9) s transported with measured gyro into first sensor-selected course epoch. Compose ENU attitude under forward-motion assumption. Truth is evaluation only. No online integration or calibrated initial covariance claim.",
+  "stop_assurance": "Scenario prerequisite, not a validated sensor-only stop detector",
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

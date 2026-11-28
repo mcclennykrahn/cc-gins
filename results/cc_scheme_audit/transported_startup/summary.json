@@ -1,0 +1,15 @@
+{
+  "candidate_id": "scheme_transported_startup",
+  "held_out_n": 16,
+  "candidates": 16,
+  "available_by_30_s": 14,
+  "late_seeds": [
+    128003,
+    128015
+  ],
+  "transported_tilt_median_deg": 0.3692056418995966,
+  "transported_tilt_max_deg": 0.6072913513517552,
+  "attitude_median_deg": 2.844009243223786,
+  "attitude_max_deg": 7.80441552257619,
+  "max_noiseless_tilt_deg": 3.7985283505679866e-14
+}

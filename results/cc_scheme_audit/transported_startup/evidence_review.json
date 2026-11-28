@@ -1,0 +1,56 @@
+{
+  "candidate_id": "scheme_transported_startup",
+  "reviewer": "independent child agent /root/review_startup",
+  "verdict": "PASS",
+  "scope": [
+    "report.md",
+    "startup.json",
+    "summary.json",
+    "before/budget.json",
+    "after/budget.json",
+    "verification.json",
+    "pytest.txt"
+  ],
+  "blocking_findings": [],
+  "checks": [
+    {
+      "check": "Paired complete budget dictionaries",
+      "result": "exactly equal on seeds 900,128001,128002"
+    },
+    {
+      "check": "Paired signed histories and verification hashes",
+      "result": "CSV bytes exactly equal for all three seeds; independent SHA256 matches verification.json"
+    },
+    {
+      "check": "Primary per-segment table",
+      "result": "Every before/after H/V RMS and H SSE percentage matches budget JSON at printed precision"
+    },
+    {
+      "check": "GNSS and raw truth-initialized INS table",
+      "result": "All GNSS H/V, INS30/60 RMS/end and mean speeds match budget JSON at printed precision"
+    },
+    {
+      "check": "Startup table",
+      "result": "All17 first-candidate epochs, stale/transported/noiseless tilt and full attitude values match startup.json"
+    },
+    {
+      "check": "Held-out summary",
+      "result": "16 candidates,14 by30s; late seeds128003 at48s and128015 at39s. Median/max transported tilt0.3692056418995966/0.6072913513517552deg; attitude2.844009243223786/7.80441552257619deg; maximum ideal tilt3.7985283505679866e-14deg."
+    },
+    {
+      "check": "Scope and fairness",
+      "result": "No production navigation changes or improvement claimed. Truth-relative warm start and scenario-assured initial stop are explicit limitations. Late candidates cannot enter30s score causally. Error budget precedes the bounded experiment; terminal fix is separated from half-open outage. Fresh held-out failures of universal<=1m available metric are exposed."
+    },
+    {
+      "check": "Regression evidence",
+      "result": "pytest.txt ends430 passed in91.72s (0:01:31); no rerun required for evidence review"
+    }
+  ],
+  "notes": [
+    "Report references validation.json, which is a parent-owned final delivery artifact still pending at review time; parent notified to write it before commit. This review covers measured source evidence and does not certify final manifest completeness.",
+    "Historical7.173489m/28.257610m figures are identified as historical and preserved from earlier baseline evidence, not fabricated current metrics.",
+    "DETECTION remains FAIL; confirmed_v08 remains false; whole scheme remains MID_AUDIT."
+  ],
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

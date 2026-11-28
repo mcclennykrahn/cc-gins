@@ -1,0 +1,40 @@
+{
+  "candidate_id": "scheme_transported_startup",
+  "reviewer": "independent child agent /root/review_startup",
+  "verdict": "PASS",
+  "scope": [
+    "scripts/audit_startup_attitude.py",
+    "tests/test_startup_attitude.py"
+  ],
+  "blocking_findings": [],
+  "checks": [
+    {
+      "command": "/tmp/ccgins-accuracy-venv/bin/python -m pytest -q tests/test_startup_attitude.py",
+      "result": "8 passed in 3.43s"
+    },
+    {
+      "check": "Independent time-varying, noncommuting body-rate transport reconstruction at 6 s",
+      "max_abs_body_up_error": 2.4424906541753444e-15,
+      "max_abs_composed_rotation_error": 2.3869795029440866e-15
+    },
+    {
+      "check": "Frame and integration review",
+      "result": "C[k] maps body-k to body-0; C[end].T sum(C[k] a[k]) correctly transports old-attitude gravity observations. gyro[end] is excluded. ZYX roll/pitch from up agree with body FLU to ENU convention."
+    },
+    {
+      "check": "Causality and truth separation review",
+      "result": "first_course uses sensor-only candidate/refusal. transported_up reads only gyro[:end] and accel in frozen prefix; truth used after estimate construction only for evaluation. Future timestamp metadata is validated but future sensor values do not enter estimate."
+    },
+    {
+      "check": "Scope and metric review",
+      "result": "Explicit no online filter change, no stop-detector validation, no initial covariance claim. Frozen presumed stop [0,4.9) is scenario knowledge, not a sensor-inferred stop. Forward course is an assumption and course/heading error remains in composed attitude score."
+    }
+  ],
+  "limitations": [
+    "This focused review does not certify full navigation startup, joint bias/covariance estimation, initial stop detection, GNSS reverse-motion rejection or outage-tail performance.",
+    "No production accuracy improvement may be claimed from the tilt diagnostic. Only default no-Earth simulated frame is supported.",
+    "A selected course before the frozen stop cutoff would be rejected by transported_up; the diagnostic is scoped to the prescribed simulated scenario, not arbitrary input streams."
+  ],
+  "detection": "FAIL",
+  "confirmed_v08": false
+}
