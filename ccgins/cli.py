@@ -156,8 +156,6 @@ def _filter_config(raw: dict) -> Config:
         filt["mount_py"] = tuple(float(x) for x in filt["mount_py"])
         if len(filt["mount_py"]) != 2:
             raise CliError("filter.mount_py must be [pitch, yaw]")
-    if "p0_bias" in filt and filt["p0_bias"] is not None:
-        filt["p0_bias"] = tuple(tuple(float(x) for x in v) for v in filt["p0_bias"])
     cfg = Config(**filt)
     if cfg.filter not in {"eskf", "inekf"}:
         raise CliError(f"filter.filter must be 'eskf' or 'inekf', got {cfg.filter!r}")

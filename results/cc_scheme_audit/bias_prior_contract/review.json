@@ -1,0 +1,32 @@
+{
+  "candidate_id": "scheme_bias_prior_contract",
+  "reviewer": "independent child agent /root/review_bias_prior",
+  "verdict": "PASS",
+  "base_commit": "b970b1620e2c5485440c0b5cc581307612aa59cb",
+  "scope": [
+    "ccgins/cli.py",
+    "ccgins/pipeline.py",
+    "tests/test_cli.py"
+  ],
+  "blocking_findings": [],
+  "confirmed_bug": {
+    "location": "HEAD ccgins/cli.py:159-160",
+    "description": "Nested conversion iterates each scalar in valid flat two-standard-deviation p0_bias; float raises TypeError before initialization. Reproduced with [0.001, 0.02]."
+  },
+  "fix_locations": [
+    "ccgins/cli.py:159",
+    "ccgins/pipeline.py:142-152"
+  ],
+  "validation": {
+    "command": "/tmp/ccgins-accuracy-venv/bin/python -m pytest -q tests/test_cli.py tests/test_stream_parity.py",
+    "result": "51 passed in 21.53s",
+    "head_reproduction": "TypeError: 'float' object is not iterable",
+    "working_tree_result": "flat pair accepted"
+  },
+  "limitations": [
+    "Focused independent review does not certify whole-scheme completeness, outage tails, or DETECTION.",
+    "No default accuracy gain expected: default p0_bias=None bypasses changed block. Full paired budget/regression evidence remains parent responsibility."
+  ],
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

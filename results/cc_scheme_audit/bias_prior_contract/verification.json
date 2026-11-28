@@ -1,0 +1,14 @@
+{
+  "seeds": [
+    900,
+    127001,
+    127002
+  ],
+  "budgets_equal": true,
+  "signed_traces_byte_equal": true,
+  "sha256": {
+    "errors_900.csv": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "errors_127001.csv": "ebc4633ddc9a4695baf54cb4c401e90ec1a81fd067186a6963a7aa4f919dde27",
+    "errors_127002.csv": "75d9c13452915c24ef73f30eadb313a650291e5195d660f7561c563086b31697"
+  }
+}

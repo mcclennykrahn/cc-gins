@@ -130,6 +130,11 @@ class RunLog:
 
 
 def initial_state(truth, seed, p0_bias=None):
+    """Synthetic warm start; optional bias prior is [gyro rad/s, accel m/s²] std.
+
+    These prior units are SI, unlike the simulator's deg/h and mg turn-on
+    bias specifications. This changes covariance, not the initial bias mean.
+    """
     rng = np.random.default_rng(seed + 30_000)
     att_sig = np.array([0.5, 0.5, 3.0]) * DEG
     datt = rng.standard_normal(3) * att_sig
@@ -140,8 +145,16 @@ def initial_state(truth, seed, p0_bias=None):
                        np.array([2.0, 2.0, 4.0]) ** 2,
                        np.full(3, (40 * DEG / 3600) ** 2), np.full(3, (8e-3 * 9.81) ** 2)])
     if p0_bias is not None:
-        P0[9:12, 9:12] = np.eye(3) * p0_bias[0] ** 2
-        P0[12:15, 12:15] = np.eye(3) * p0_bias[1] ** 2
+        message = "filter.p0_bias requires two finite nonnegative standard deviations [gyro rad/s, accel m/s^2]"
+        try:
+            std = np.asarray(p0_bias, dtype=float)
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise ValueError(message) from exc
+        if (std.shape != (2,) or not np.isfinite(std).all() or np.any(std < 0)
+                or np.any(std >= np.sqrt(np.finfo(float).max))):
+            raise ValueError(message)
+        P0[9:12, 9:12] = np.eye(3) * std[0] ** 2
+        P0[12:15, 12:15] = np.eye(3) * std[1] ** 2
     return R0, v0, p0, P0
 
 

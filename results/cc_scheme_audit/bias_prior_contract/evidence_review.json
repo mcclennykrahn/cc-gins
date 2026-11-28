@@ -1,0 +1,23 @@
+{
+  "candidate_id": "scheme_bias_prior_contract",
+  "reviewer": "independent child agent /root/review_bias_prior",
+  "verdict": "PASS",
+  "scope": "fresh checkpoint report, paired verification, current code citations, parent-failing regression evidence",
+  "blocking_findings": [],
+  "checks": [
+    "Independently loaded before/after budget.json and asserted complete JSON equality.",
+    "Independently compared signed CSV bytes for 900/127001/127002.",
+    "Parsed and numerically verified all 21 per-segment table rows against budget values at reported precision.",
+    "Checked GNSS-only and pure-INS figures against raw budget rows.",
+    "Checked current simulator unit conversions, GNSS epochs/lever/outages, propagation/update/reset Jacobians, initial_state and pipeline timing citations.",
+    "Verified parent_tests.txt reports 8 failed, 1 passed, 9 deselected; focused independent review previously recorded 51 passed.",
+    "Report explicitly separates historical 7.173489 m baseline, current 7.019110 m baseline, raw INS diagnostic, provisional targets and online estimates.",
+    "Report remains MID_AUDIT, with no default accuracy improvement, tail guarantee, V0.8 or DETECTION success claim."
+  ],
+  "limitations": [
+    "Full-suite completion was pending at review time; no full-suite PASS is asserted by this evidence review.",
+    "Scope is checkpoint accuracy and consistency, not independent rederivation of every whole-scheme equation or certification of causal initialization."
+  ],
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

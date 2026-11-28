@@ -13,6 +13,7 @@ import pytest
 import yaml
 
 from ccgins.cli import CliError, _build_inputs, _extend_metrics, _filter_config, load_config
+from ccgins.pipeline import initial_state
 
 ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs" / "example_sim.yaml"
@@ -43,8 +44,13 @@ def _smoke_config(path: Path) -> Path:
     return path
 
 
-def test_cli_run_writes_report_and_metrics(tmp_path):
+@pytest.mark.parametrize("p0_bias", [None, [0.001, 0.02]])
+def test_cli_run_writes_report_and_metrics(tmp_path, p0_bias):
     config = _smoke_config(tmp_path / "smoke.yaml")
+    if p0_bias is not None:
+        raw = load_config(config)
+        raw["filter"]["p0_bias"] = p0_bias
+        config.write_text(yaml.safe_dump(raw), encoding="utf-8")
     out = tmp_path / "out"
     env = os.environ.copy()
     env["PYTHONPATH"] = str(ROOT) + os.pathsep + env.get("PYTHONPATH", "")
@@ -68,12 +74,32 @@ def test_cli_run_writes_report_and_metrics(tmp_path):
     metrics = payload["metrics"]
     assert payload["scenario"]["outages"] == [[12.0, 6.0]]
     assert payload["filter"]["pseudo"] == "nhc"
+    assert payload["filter"]["p0_bias"] == p0_bias
     assert metrics["rmse_h"] >= 0.0
     assert metrics["max_err_h"] >= metrics["rmse_h"]
     assert 0.0 <= metrics["coverage95_h"] <= 1.0
     assert metrics["runtime_us"] > 0.0
     assert len(metrics["outage_metrics"]) == 1
     assert metrics["outage_metrics"][0]["start_s"] == 12.0
+
+
+def test_initial_bias_prior_populates_covariance_in_si_units():
+    truth, *_ = _build_inputs({}, duration_override=1.0)
+    *_, default = initial_state(truth, 0)
+    cfg = _filter_config({"filter": {"p0_bias": [0.001, 0.02]}})
+    *_, configured = initial_state(truth, 0, cfg.p0_bias)
+    expected = default.copy()
+    expected[9:12, 9:12] = np.eye(3) * 0.001**2
+    expected[12:15, 12:15] = np.eye(3) * 0.02**2
+    np.testing.assert_array_equal(configured, expected)
+
+
+@pytest.mark.parametrize("prior", [[0.1], [[0.1], [0.2]], [-0.1, 0.2],
+                                    [0.1, float("nan")], [0.1, 1e200], [None, 0.2]])
+def test_initial_bias_prior_rejects_invalid_standard_deviations(prior):
+    truth, *_ = _build_inputs({}, duration_override=1.0)
+    with pytest.raises(ValueError, match=r"filter.p0_bias requires two"):
+        initial_state(truth, 0, prior)
 
 
 def test_example_config_parses_and_builds_inputs():

@@ -1,0 +1,19 @@
+{
+  "candidate_id": "scheme_bias_prior_contract",
+  "new_work": true,
+  "base_commit": "b970b1620e2c5485440c0b5cc581307612aa59cb",
+  "pytest_summary": "422 passed in 176.60s (0:02:56)",
+  "independent_review": "PASS",
+  "evidence_review": "PASS",
+  "parent_tests": "8 failed, 1 passed, 9 deselected",
+  "paired_seeds": [
+    900,
+    127001,
+    127002
+  ],
+  "paired_metrics_equal": true,
+  "paired_signed_traces_equal": true,
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "detection": "FAIL"
+}
