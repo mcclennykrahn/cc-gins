@@ -1,0 +1,20 @@
+{
+  "budget_exact_equal": true,
+  "traces": [
+    {
+      "seed": 900,
+      "byte_identical": true,
+      "sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+    },
+    {
+      "seed": 119001,
+      "byte_identical": true,
+      "sha256": "88ebc5dd83d70ddd4fecc48d3e38585f4794b4b456f5409429068c71bd9e7375"
+    },
+    {
+      "seed": 119002,
+      "byte_identical": true,
+      "sha256": "9b55d6353826ac02838a532251e1b5ead7ca967f0341988efe056f2c63fd7f69"
+    }
+  ]
+}

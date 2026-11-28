@@ -83,3 +83,21 @@ def test_start_gnss_and_off_grid_split_remain_explicit():
     ref.filter.propagate(gyro, acc, .007)
     np.testing.assert_array_equal(nav.get_state().covariance, ref.filter.P)
     np.testing.assert_array_equal(nav.get_state().velocity, ref.filter.v)
+
+
+@pytest.mark.parametrize('options, message', [
+    ({'local_gravity': 0.}, 'local gravity'),
+    ({'local_gravity': -9.8}, 'local gravity'),
+    ({'local_gravity': float('nan')}, 'local gravity'),
+    ({'local_gravity': float('inf')}, 'local gravity'),
+    ({'earth_rate_enu': [0., 1.]}, 'Earth rate'),
+    ({'earth_rate_enu': [0., float('nan'), 0.]}, 'Earth rate'),
+    ({'earth_rate_enu': [0., 0., float('inf')]}, 'Earth rate'),
+])
+def test_stream_rejects_invalid_earth_like_batch(options, message):
+    truth = generate_trajectory(1.)
+    cfg = Config(**options)
+    with pytest.raises(ValueError, match=message):
+        cfg.earth_model()
+    with pytest.raises(ValueError, match=message):
+        StreamingNavigator.from_truth(truth, ImuSpec(), GnssSpec(), cfg)

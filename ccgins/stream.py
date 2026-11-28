@@ -125,9 +125,7 @@ class StreamingNavigator:
                    gate=cfg.gnss_gate,
                    max_consecutive_rejects=cfg.max_consecutive_rejects,
                    robust_gnss_delta=cfg.robust_gnss_delta,
-                   earth=None if cfg.earth_rate_enu is None and cfg.local_gravity is None else
-                   {"w_ie": None if cfg.earth_rate_enu is None else np.asarray(cfg.earth_rate_enu),
-                    "g": np.array([0., 0., -(9.81 if cfg.local_gravity is None else cfg.local_gravity)])})
+                   earth=cfg.earth_model())
 
     # ------------------------------------------------------------------ streaming API
     def push_imu(self, t: float, acc, gyro) -> None:

@@ -1,0 +1,29 @@
+{
+  "candidate_id": "scheme_stream_earth_validation",
+  "verdict": "PASS",
+  "scope": "Final implementation, report and measured evidence review",
+  "findings": [],
+  "checks": {
+    "targeted_pytest": "43 passed in 7.74s",
+    "before_after_budget_equal": true,
+    "signed_error_csv_byte_equal_seeds": [
+      900,
+      119001,
+      119002
+    ],
+    "valid_factory_smoke_cases": [
+      "default",
+      "gravity only",
+      "rotation only",
+      "gravity and rotation"
+    ],
+    "final_report": "PASS: metrics, time bins, unit conversions, source citations and adverse held-out targets checked",
+    "full_regression_record": "357 passed in 82.27s (parent log inspected)",
+    "verification_hashes": "independently matched all three SHA256 values"
+  },
+  "limitations": [
+    "Default batch metrics do not exercise streaming rejection; existing stream parity suite supplies valid-config evidence.",
+    "Full scheme and DETECTION remain open."
+  ],
+  "report": "docs/scheme_stream_earth_validation_audit.md"
+}
