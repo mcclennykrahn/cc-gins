@@ -84,3 +84,32 @@ def test_gnss_rejects_invalid_schedule_or_antenna(options, diagnostic):
     truth = generate_trajectory(duration=3., dt=.1)
     with pytest.raises(ValueError, match=diagnostic):
         simulate_gnss(truth, GnssSpec(**options))
+
+
+@pytest.mark.parametrize("field", [
+    "gyro_arw", "accel_vrw", "gyro_bias_sigma", "accel_bias_sigma",
+    "gyro_bias_rw", "accel_bias_rw", "vib_accel_per_mps", "vib_gyro_per_mps",
+])
+@pytest.mark.parametrize("value", [-1., np.nan, np.inf])
+def test_imu_rejects_invalid_error_parameters(field, value):
+    from ccgins.sim import ImuSpec, simulate_imu
+    from ccgins.filters import NoiseParams
+
+    spec = ImuSpec(**{field: value})
+    truth = generate_trajectory(duration=.1, dt=.01)
+    for operation in (lambda: simulate_imu(truth, spec),
+                      lambda: simulate_imu(truth, spec, noise=False),
+                      lambda: NoiseParams.from_spec(spec)):
+        with pytest.raises(ValueError, match="IMU error parameters"):
+            operation()
+
+
+def test_zero_imu_error_model_preserves_exact_samples():
+    from dataclasses import fields
+    from ccgins.sim import ImuSpec, simulate_imu
+
+    spec = ImuSpec(**{f.name: 0. for f in fields(ImuSpec)})
+    truth = generate_trajectory(duration=.1, dt=.01)
+    imu = simulate_imu(truth, spec)
+    np.testing.assert_array_equal(imu.gyro, truth.gyro)
+    np.testing.assert_array_equal(imu.accel, truth.accel)
