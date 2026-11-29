@@ -10,7 +10,7 @@ from dataclasses import dataclass, field, fields
 
 import numpy as np
 
-from .timing import in_window, outage_end
+from .timing import at_or_after, in_window, outage_end
 
 from .geometry import euler_to_rot, so3_exp, so3_log
 
@@ -108,11 +108,15 @@ def _smooth(x: np.ndarray, tau_samples: float) -> np.ndarray:
 
 def generate_trajectory(duration: float = 600.0, dt: float = 0.01, seed: int = 0,
                         vmax: float = 20.0, *, earth: dict | None = None) -> Truth:
-    """Generate local ENU truth and invert mechanization for the given Earth model."""
+    """Generate local ENU truth through the last full IMU step within duration."""
     if not np.isfinite([duration, dt, vmax]).all() or duration <= 0 or dt <= 0 or vmax < 0:
         raise ValueError("trajectory requires finite positive duration and dt and nonnegative vmax")
     rng = np.random.default_rng(seed)
-    n = int(round(duration / dt)) + 1
+    last_step = round(duration / dt)
+    # Keep decimal grid endpoints that differ only by floating-point roundoff.
+    if not at_or_after(duration, last_step * dt):
+        last_step -= 1
+    n = last_step + 1
     if n < 2:
         raise ValueError("trajectory must span at least one IMU interval")
     t = np.arange(n) * dt

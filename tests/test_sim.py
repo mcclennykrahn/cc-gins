@@ -23,8 +23,24 @@ assert np.isfinite(truth.accel).all()
 
 
 def test_trajectory_requires_one_full_grid_step():
-    with pytest.raises(ValueError, match="at least one IMU interval"):
-        generate_trajectory(duration=.01, dt=1.)
+    for duration in (.01, .75):
+        with pytest.raises(ValueError, match="at least one IMU interval"):
+            generate_trajectory(duration=duration, dt=1.)
+
+
+def test_off_grid_end_cannot_create_a_post_outage_fix():
+    from ccgins.sim import GnssSpec, simulate_gnss
+
+    truth = generate_trajectory(duration=2.96, dt=.1)
+    gnss = simulate_gnss(truth, GnssSpec(outages=[(1., 2.)]))
+    np.testing.assert_allclose(truth.t[-1], 2.9)
+    np.testing.assert_array_equal(gnss.t, [1., 2.])
+    assert not gnss.valid.any()
+
+
+def test_decimal_grid_endpoint_is_included_despite_roundoff():
+    truth = generate_trajectory(duration=.3, dt=.1)
+    np.testing.assert_array_equal(truth.t, np.arange(4) * .1)
 
 
 def test_coarse_grid_imu_reconstructs_near_half_turn():
