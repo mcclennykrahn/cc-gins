@@ -138,8 +138,10 @@ class StreamingNavigator:
         t = float(t)
         if not np.isfinite(t):
             raise ValueError("finite IMU timestamp required")
-        acc = np.asarray(acc, float).reshape(3)
-        gyro = np.asarray(gyro, float).reshape(3)
+        acc = np.array(acc, dtype=float, copy=True).reshape(3)
+        gyro = np.array(gyro, dtype=float, copy=True).reshape(3)
+        if not np.isfinite(acc).all() or not np.isfinite(gyro).all():
+            raise ValueError("finite IMU acceleration and angular rate required")
 
         if self._odo_epochs and self._odo_epochs[0] < t-_EPS:
             raise ValueError("odometry must align with propagated IMU epochs")
@@ -229,19 +231,17 @@ class StreamingNavigator:
                 self._odo_stop.observe(t, o.speed[0], o.sigma[0], info.accepted)
 
     def push_gnss(self, t: float, pos, cov) -> None:
-        """Push a GNSS position measurement (antenna position) with covariance `cov`.
+        """Push a finite GNSS antenna position with positive-semidefinite covariance.
 
         Measurements may arrive in any order.  Future measurements are buffered and
         applied in timestamp order when the filter reaches them.  A measurement at the
         current epoch is applied immediately; an epoch that the filter has already moved
         past cannot be reconstructed and raises `ValueError`.
         """
-        t = float(t)
-        if not np.isfinite(t):
-            raise ValueError("finite GNSS timestamp required")
-        pos = np.asarray(pos, float).reshape(3)
-        cov = self._as_cov(cov)
+        self._push_gnss(*self._gnss_sample(t, pos, cov))
 
+    def _push_gnss(self, t, pos, cov):
+        """Apply or queue a validated, owned observation."""
         if self.t is None:
             self._insert_gnss(t, pos, cov)
             return
@@ -313,6 +313,28 @@ class StreamingNavigator:
                 self._previous_fix = None
                 self._confirmations = 0
                 self._stop = False
+
+    @classmethod
+    def _gnss_sample(cls, t, pos, cov, *, require_positive_definite=False):
+        t = float(t)
+        if not np.isfinite(t):
+            raise ValueError("finite GNSS timestamp required")
+        pos = np.array(pos, dtype=float, copy=True).reshape(3)
+        cov = cls._as_cov(cov)
+        if not np.isfinite(pos).all() or not np.isfinite(cov).all():
+            raise ValueError("finite GNSS position and covariance required")
+        if not np.allclose(cov, cov.T):
+            raise ValueError("symmetric GNSS covariance required")
+        # Validate the same symmetric matrix that will be used in the update.
+        cov = 0.5 * cov + 0.5 * cov.T
+        if require_positive_definite:
+            np.linalg.cholesky(cov)
+        else:
+            eigenvalues = np.linalg.eigvalsh(cov)
+            tolerance = 3 * np.finfo(float).eps * np.max(np.abs(eigenvalues))
+            if eigenvalues[0] < -tolerance:
+                raise ValueError("positive-semidefinite GNSS covariance required")
+        return t, pos, cov
 
     @staticmethod
     def _as_cov(cov) -> np.ndarray:

@@ -105,3 +105,66 @@ def test_stream_rejects_nonfinite_sensor_timestamps(timestamp):
         nav.push_imu(timestamp, imu.accel[0], imu.gyro[0])
     nav.push_imu(truth.t[0], imu.accel[0], imu.gyro[0])
     assert nav.get_state().t == truth.t[0]
+
+
+@pytest.mark.parametrize("current", [False, True])
+@pytest.mark.parametrize("pos,cov,message", [
+    ([np.nan, 0., 0.], 1., "finite GNSS position"),
+    ([0., 0., 0.], [1., np.inf, 1.], "finite GNSS position"),
+    ([0., 0., 0.], [[1., .1, 0.], [0., 1., 0.], [0., 0., 1.]], "symmetric"),
+    ([0., 0., 0.], [1., -1., 1.], "positive-semidefinite"),
+])
+def test_invalid_gnss_payload_can_be_retried(current, pos, cov, message):
+    truth, ims, gs, imu, gnss, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    reference = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    epoch = truth.t[1]
+    for stream in (nav, reference):
+        stream.push_imu(truth.t[0], imu.accel[0], imu.gyro[0])
+        if current:
+            stream.push_imu(epoch, imu.accel[1], imu.gyro[1])
+    with pytest.raises(ValueError, match=message):
+        nav.push_gnss(epoch, pos, cov)
+    for stream in (nav, reference):
+        stream.push_gnss(epoch, gnss.pos[0], gnss.sigma**2)
+        if not current:
+            stream.push_imu(epoch, imu.accel[1], imu.gyro[1])
+    np.testing.assert_array_equal(nav.get_state().position, reference.get_state().position)
+    np.testing.assert_array_equal(nav.get_state().covariance, reference.get_state().covariance)
+
+
+def test_buffered_sensor_samples_are_snapshotted():
+    truth, ims, gs, imu, gnss, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    reference = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    acc, gyro, pos = imu.accel[0].copy(), imu.gyro[0].copy(), gnss.pos[0].copy()
+    for stream in (nav, reference):
+        stream.push_imu(truth.t[0], acc, gyro)
+        stream.push_gnss(truth.t[1], pos, gnss.sigma**2)
+        if stream is reference:
+            stream.push_imu(truth.t[1], imu.accel[1], imu.gyro[1])
+    acc.fill(999.)
+    gyro.fill(999.)
+    pos.fill(999.)
+    nav.push_imu(truth.t[1], imu.accel[1], imu.gyro[1])
+    np.testing.assert_array_equal(nav.get_state().position, reference.get_state().position)
+    np.testing.assert_array_equal(nav.get_state().attitude, reference.get_state().attitude)
+
+
+def test_invalid_imu_payload_leaves_valid_interval_available_for_retry():
+    truth, ims, gs, imu, _, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    nav.push_imu(truth.t[0], imu.accel[0], imu.gyro[0])
+    with pytest.raises(ValueError, match="finite IMU acceleration"):
+        nav.push_imu(truth.t[1], [np.inf, 0., 0.], imu.gyro[1])
+    assert nav.get_state().t == truth.t[0]
+    nav.push_imu(truth.t[1], imu.accel[1], imu.gyro[1])
+    assert nav.get_state().t == truth.t[1]
+
+
+def test_base_stream_accepts_rank_deficient_gnss_covariance():
+    truth, ims, gs, imu, gnss, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, ims, gs, cfg)
+    nav.push_imu(truth.t[0], imu.accel[0], imu.gyro[0])
+    nav.push_gnss(truth.t[0], gnss.pos[0], [0., 1., 1.])
+    assert np.isfinite(nav.get_state().covariance).all()

@@ -126,12 +126,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
         """Queue before processing; optional arrival_time is caller clock metadata."""
         if arrival_time is not None and (not np.isfinite(arrival_time) or arrival_time < t):
             raise ValueError("arrival_time must be finite and no earlier than epoch")
-        c = self._as_cov(cov)
-        if not np.isfinite(np.r_[t, np.asarray(pos).ravel(), c.ravel()]).all():
-            raise ValueError('finite GNSS required')
-        if not np.allclose(c, c.T):
-            raise ValueError('symmetric GNSS covariance required')
-        np.linalg.cholesky(c)
+        t, pos, cov = self._gnss_sample(t, pos, cov, require_positive_definite=True)
         # Current-epoch insertion is too late: its pseudo decision was emitted.
         if self.t is not None and t <= self.t+_EPS:
             raise ValueError('GNSS must arrive before its epoch is processed; increase delay')
@@ -141,7 +136,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
             raise ValueError("duplicate GNSS epoch")
         if len(self._gnss) >= self.max_buffer:
             raise BufferError("GNSS buffer full")
-        super().push_gnss(t, pos, c)
+        self._push_gnss(t, pos, cov)
         self._gnss_arrivals[float(t)] = self._arrival_t if arrival_time is None else float(arrival_time)
 
     def _process(self, t, acc, gyro):
