@@ -165,9 +165,27 @@ def mount_matrix(pitch, yaw):
     return C_bv.T
 
 
+def _gnss_epoch_lookup(gnss, imu_times):
+    """Build the batch lookup for fixes already aligned to the IMU grid."""
+    indices = np.asarray(gnss.idx)
+    times = np.asarray(gnss.t)
+    if (indices.ndim != 1 or indices.shape != times.shape
+            or not np.issubdtype(indices.dtype, np.integer)
+            or np.any(indices < 0) or np.any(indices >= len(imu_times))):
+        raise ValueError("GNSS indices must identify IMU epochs")
+    if np.unique(indices).size != indices.size:
+        raise ValueError("GNSS indices must be unique")
+    if not np.allclose(times, imu_times[indices], atol=1e-7, rtol=0):
+        raise ValueError("GNSS timestamps must align with their indexed IMU epochs")
+    return {int(index): row for row, index in enumerate(indices)}
+
+
 def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=None,
         log_covariance=False, model=None) -> RunLog:
     """pred: (idx, mu, var) learned predictions at pseudo epochs (IMU end index).
+
+    GNSS rows must identify unique IMU grid epochs by index and timestamp.
+    Index zero is allowed for input parity and has no propagation update.
 
     model: optional live MotionNet/TCN; trailing filter attitude and current bias
     estimates feed inference (guard uses its own estimates). Mutually exclusive with pred.
@@ -186,6 +204,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         raise ValueError("positive motion cadence and ZUPT sigma required")
     if cfg.gnss_aci and (cfg.adaptive_r or cfg.baseline_range_anchor is not None):
         raise ValueError("GNSS ACI cannot be combined with adaptive R or scalar range coupling")
+    gnss_at = _gnss_epoch_lookup(gnss, truth.t)
     nhc_var = cfg.nhc_variances()
     noise = NoiseParams.from_spec(imu_spec, dt=truth.dt)
     C_vb = None if cfg.mount_py is None else mount_matrix(*cfg.mount_py)
@@ -250,7 +269,6 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
 
     gnss_cal = GNSSACICalibrator(alpha=cfg.aci_alpha, gamma=cfg.aci_gamma, window=cfg.aci_window) if cfg.gnss_aci else None
     gnss_cal_trace = []
-    gnss_at = {int(k): m for m, k in enumerate(gnss.idx)}
     start_time = truth.t[0]
     warmup_end = start_time + 30.0
     t_last_gnss = -np.inf
