@@ -1,0 +1,755 @@
+{
+  "candidate_id": "scheme_startup_components",
+  "production_changed": false,
+  "protocol": "Frozen first sensor-selected course; oracle substitutions only after selection; presumed initial stop and forward travel; nonadditive counterfactuals",
+  "rows": [
+    {
+      "seed": 900,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 4.23623672734916,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.08311710879827094,
+          "attitude_deg": 4.237159076519252,
+          "true_heading_attitude_deg": 0.0831171782124871
+        },
+        "ideal": {
+          "tilt_deg": 1.3181828459980248e-14,
+          "attitude_deg": 4.236236727349159,
+          "true_heading_attitude_deg": 1.3163588366269499e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.15204540970107228,
+          "attitude_deg": 4.2391713289402535,
+          "true_heading_attitude_deg": 0.15204555235467382
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.07042047694198726,
+          "attitude_deg": 4.236724222302229,
+          "true_heading_attitude_deg": 0.0704205444713145
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.07685944549689228,
+          "attitude_deg": 4.236828869328449,
+          "true_heading_attitude_deg": 0.07685951686865652
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.13570911734321575,
+          "attitude_deg": 4.238575741626197,
+          "true_heading_attitude_deg": 0.135709219980283
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.029300391847467782,
+          "attitude_deg": 4.2363062850850515,
+          "true_heading_attitude_deg": 0.029300409022931732
+        }
+      }
+    },
+    {
+      "seed": 129001,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": -2.010860049393473,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.36698559574598966,
+          "attitude_deg": 2.032644157487307,
+          "true_heading_attitude_deg": 0.3671693807808046
+        },
+        "ideal": {
+          "tilt_deg": 4.036170624536375e-15,
+          "attitude_deg": 2.010860049393469,
+          "true_heading_attitude_deg": 4.387682576931074e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.3162689639928688,
+          "attitude_deg": 2.0256124117565175,
+          "true_heading_attitude_deg": 0.3164298030373957
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.0507354906532136,
+          "attitude_deg": 2.0098580228498966,
+          "true_heading_attitude_deg": 0.05076206836720185
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.0556065936219219,
+          "attitude_deg": 2.0097619850858788,
+          "true_heading_attitude_deg": 0.05563794066491574
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.30464772760887676,
+          "attitude_deg": 2.0233965096138413,
+          "true_heading_attitude_deg": 0.3048295486706629
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.04869292683798599,
+          "attitude_deg": 2.0108784284796575,
+          "true_heading_attitude_deg": 0.04869627688646904
+        }
+      }
+    },
+    {
+      "seed": 129002,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 3.568631225166441,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.05079801062639416,
+          "attitude_deg": 3.567689587200228,
+          "true_heading_attitude_deg": 0.05081472384987742
+        },
+        "ideal": {
+          "tilt_deg": 1.475072577105216e-14,
+          "attitude_deg": 3.568631225166444,
+          "true_heading_attitude_deg": 1.4968345014678442e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.019620686704232972,
+          "attitude_deg": 3.5681357362162123,
+          "true_heading_attitude_deg": 0.019628377581843146
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.031649721611964936,
+          "attitude_deg": 3.568012827570207,
+          "true_heading_attitude_deg": 0.031658814667816164
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.03555435548417425,
+          "attitude_deg": 3.5678305056398547,
+          "true_heading_attitude_deg": 0.03556779902528425
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.025873675343365984,
+          "attitude_deg": 3.568225818632988,
+          "true_heading_attitude_deg": 0.025878490307503835
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.009667012728146405,
+          "attitude_deg": 3.5684744651743783,
+          "true_heading_attitude_deg": 0.009668504746412147
+        }
+      }
+    },
+    {
+      "seed": 129003,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 2.723494604077288,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.30595331271571896,
+          "attitude_deg": 2.740596128603898,
+          "true_heading_attitude_deg": 0.30595331388216274
+        },
+        "ideal": {
+          "tilt_deg": 1.1316856631262674e-15,
+          "attitude_deg": 2.7234946040772896,
+          "true_heading_attitude_deg": 1.1297662675662275e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.2923991572017334,
+          "attitude_deg": 2.7391325951205054,
+          "true_heading_attitude_deg": 0.2923991573867157
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.026765514507360054,
+          "attitude_deg": 2.723547093542864,
+          "true_heading_attitude_deg": 0.02676563111518694
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.03168047308798051,
+          "attitude_deg": 2.723583029747739,
+          "true_heading_attitude_deg": 0.03168061792878261
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.3163228875378292,
+          "attitude_deg": 2.7418167898157524,
+          "true_heading_attitude_deg": 0.31632288801987635
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.04233869167652294,
+          "attitude_deg": 2.7239354299486997,
+          "true_heading_attitude_deg": 0.0423388393615165
+        }
+      }
+    },
+    {
+      "seed": 129004,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": -1.14997744075365,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.6217718399408572,
+          "attitude_deg": 1.3051163229605645,
+          "true_heading_attitude_deg": 0.6217768014942633
+        },
+        "ideal": {
+          "tilt_deg": 1.451710142501285e-14,
+          "attitude_deg": 1.1499774407536505,
+          "true_heading_attitude_deg": 1.4398671112294315e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.5373759632129309,
+          "attitude_deg": 1.2660584343193193,
+          "true_heading_attitude_deg": 0.5373881404167152
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.10452843590203557,
+          "attitude_deg": 1.1558924249833331,
+          "true_heading_attitude_deg": 0.10453508636432736
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.096529756363583,
+          "attitude_deg": 1.1551882327483685,
+          "true_heading_attitude_deg": 0.0965368558360106
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.5278576344677555,
+          "attitude_deg": 1.2627032070971544,
+          "true_heading_attitude_deg": 0.5278655805106844
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.031154288953111477,
+          "attitude_deg": 1.1512518886167429,
+          "true_heading_attitude_deg": 0.031165960119891527
+        }
+      }
+    },
+    {
+      "seed": 129005,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": -4.607663091084444,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.3042575057722103,
+          "attitude_deg": 4.612588134105691,
+          "true_heading_attitude_deg": 0.3043005023640945
+        },
+        "ideal": {
+          "tilt_deg": 1.391521315045498e-14,
+          "attitude_deg": 4.60766309108444,
+          "true_heading_attitude_deg": 1.4615814857280154e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.34919164767622973,
+          "attitude_deg": 4.615732803121486,
+          "true_heading_attitude_deg": 0.3492296331856316
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.048173445469735315,
+          "attitude_deg": 4.608018202557703,
+          "true_heading_attitude_deg": 0.04817355650630506
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.05158645891831685,
+          "attitude_deg": 4.60846352431163,
+          "true_heading_attitude_deg": 0.05158899823110669
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.34112244230131994,
+          "attitude_deg": 4.616098173185429,
+          "true_heading_attitude_deg": 0.3411480462871732
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.03503452122326023,
+          "attitude_deg": 4.6092398568684505,
+          "true_heading_attitude_deg": 0.03506425405983694
+        }
+      }
+    },
+    {
+      "seed": 129006,
+      "status": "candidate",
+      "time_s": 39.0,
+      "available_by_30": false,
+      "signed_course_error_deg": 0.6601806598407076,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.0795555082320814,
+          "attitude_deg": 0.6641775666610639,
+          "true_heading_attitude_deg": 0.07955937960463699
+        },
+        "ideal": {
+          "tilt_deg": 2.4575751686541792e-14,
+          "attitude_deg": 0.6601806598407053,
+          "true_heading_attitude_deg": 2.4430630154928726e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.2803921161172933,
+          "attitude_deg": 0.7138740926006164,
+          "true_heading_attitude_deg": 0.28041622185686044
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.2163552137806254,
+          "attitude_deg": 0.6975773415106182,
+          "true_heading_attitude_deg": 0.21637597535546443
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.22278371626222623,
+          "attitude_deg": 0.6996820167713265,
+          "true_heading_attitude_deg": 0.22280509127425435
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.2927446497834749,
+          "attitude_deg": 0.7185492243710885,
+          "true_heading_attitude_deg": 0.2927715463542952
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.02961692457433241,
+          "attitude_deg": 0.6607026207387193,
+          "true_heading_attitude_deg": 0.029617265828811534
+        }
+      }
+    },
+    {
+      "seed": 129007,
+      "status": "candidate",
+      "time_s": 11.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 6.075425051832893,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.5166586720340851,
+          "attitude_deg": 6.104918092562022,
+          "true_heading_attitude_deg": 0.5167147426012927
+        },
+        "ideal": {
+          "tilt_deg": 1.586660662810131e-14,
+          "attitude_deg": 6.075425051832893,
+          "true_heading_attitude_deg": 1.5891491932336357e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.38556486747725816,
+          "attitude_deg": 6.093171288271375,
+          "true_heading_attitude_deg": 0.3856047602936498
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.1380222187999146,
+          "attitude_deg": 6.078853927049475,
+          "true_heading_attitude_deg": 0.1380347944810297
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.14454779904960288,
+          "attitude_deg": 6.079065579017118,
+          "true_heading_attitude_deg": 0.14456059477080688
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.3941519919278343,
+          "attitude_deg": 6.0938874208876435,
+          "true_heading_attitude_deg": 0.394193409511855
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.02802648737577656,
+          "attitude_deg": 6.075647239436834,
+          "true_heading_attitude_deg": 0.028026930517367737
+        }
+      }
+    },
+    {
+      "seed": 129008,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": -1.5484564513653714,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.1643329309064879,
+          "attitude_deg": 1.552170971036802,
+          "true_heading_attitude_deg": 0.1644092423475588
+        },
+        "ideal": {
+          "tilt_deg": 1.2955533669016357e-14,
+          "attitude_deg": 1.5484564513653696,
+          "true_heading_attitude_deg": 1.2881086814628104e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.2463666616305237,
+          "attitude_deg": 1.5606530898919049,
+          "true_heading_attitude_deg": 0.2464768945967387
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.0864106703243127,
+          "attitude_deg": 1.5533158762582207,
+          "true_heading_attitude_deg": 0.08644551501354715
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.08263732947998059,
+          "attitude_deg": 1.5528974294079356,
+          "true_heading_attitude_deg": 0.08266770430089922
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.24872895380173105,
+          "attitude_deg": 1.561006665694765,
+          "true_heading_attitude_deg": 0.24883877305623223
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.008434650657434711,
+          "attitude_deg": 1.548225688616227,
+          "true_heading_attitude_deg": 0.008438466348943064
+        }
+      }
+    },
+    {
+      "seed": 129009,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 1.5813004573082476,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.34038259024406853,
+          "attitude_deg": 1.6114466449759166,
+          "true_heading_attitude_deg": 0.34043924899465783
+        },
+        "ideal": {
+          "tilt_deg": 1.0347603040689465e-14,
+          "attitude_deg": 1.5813004573082459,
+          "true_heading_attitude_deg": 1.0383803747273115e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.4095400404731199,
+          "attitude_deg": 1.6257188371239362,
+          "true_heading_attitude_deg": 0.4096183249793895
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.07769661974487393,
+          "attitude_deg": 1.5848238899050402,
+          "true_heading_attitude_deg": 0.07771346197382593
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.08338881278117309,
+          "attitude_deg": 1.585242867736976,
+          "true_heading_attitude_deg": 0.08340712682568956
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.40979630195332556,
+          "attitude_deg": 1.6256928280219172,
+          "true_heading_attitude_deg": 0.4098763769562252
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.004655510916773688,
+          "attitude_deg": 1.5813261025980887,
+          "true_heading_attitude_deg": 0.004655548846338546
+        }
+      }
+    },
+    {
+      "seed": 129010,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 2.4124948963545605,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.3019201619371367,
+          "attitude_deg": 2.4308041213317657,
+          "true_heading_attitude_deg": 0.30192059435630353
+        },
+        "ideal": {
+          "tilt_deg": 4.824909800768552e-16,
+          "attitude_deg": 2.4124948963545623,
+          "true_heading_attitude_deg": 4.994099459814259e-16
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.3860453028863148,
+          "attitude_deg": 2.4425802292600447,
+          "true_heading_attitude_deg": 0.38604578467340944
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.08416482181942117,
+          "attitude_deg": 2.414032542769094,
+          "true_heading_attitude_deg": 0.08416485111331508
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.08334053976985495,
+          "attitude_deg": 2.413969428179275,
+          "true_heading_attitude_deg": 0.08334054740747844
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.35961775017258724,
+          "attitude_deg": 2.4387525610994323,
+          "true_heading_attitude_deg": 0.3596179711478369
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.02630591076811008,
+          "attitude_deg": 2.4127727448802245,
+          "true_heading_attitude_deg": 0.026306254414313335
+        }
+      }
+    },
+    {
+      "seed": 129011,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 2.6977608943779763,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.1467626005792023,
+          "attitude_deg": 2.703570660307175,
+          "true_heading_attitude_deg": 0.14677393569159009
+        },
+        "ideal": {
+          "tilt_deg": 1.6157599877437105e-15,
+          "attitude_deg": 2.6977608943779754,
+          "true_heading_attitude_deg": 1.7479332143643627e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.14595373795325636,
+          "attitude_deg": 2.7038300228742522,
+          "true_heading_attitude_deg": 0.1459692453383021
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.037432334702496135,
+          "attitude_deg": 2.6977470863681496,
+          "true_heading_attitude_deg": 0.03743333361387986
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.041241481614821066,
+          "attitude_deg": 2.697754675661259,
+          "true_heading_attitude_deg": 0.04124273406846488
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.13276643354688358,
+          "attitude_deg": 2.7029353963222373,
+          "true_heading_attitude_deg": 0.1327802066858205
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.016931398707449617,
+          "attitude_deg": 2.6975423690504,
+          "true_heading_attitude_deg": 0.016933577794482957
+        }
+      }
+    },
+    {
+      "seed": 129012,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 0.357142498062497,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.3474095700477561,
+          "attitude_deg": 0.4939177753375633,
+          "true_heading_attitude_deg": 0.3474623493950397
+        },
+        "ideal": {
+          "tilt_deg": 5.450341720870618e-16,
+          "attitude_deg": 0.35714249806249676,
+          "true_heading_attitude_deg": 5.621927285805836e-16
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.3737816657632485,
+          "attitude_deg": 0.5130147653486494,
+          "true_heading_attitude_deg": 0.37382599587519433
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.05477418779684044,
+          "attitude_deg": 0.3611377176527418,
+          "true_heading_attitude_deg": 0.05477449272060068
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.06146228288912124,
+          "attitude_deg": 0.3621848109096642,
+          "true_heading_attitude_deg": 0.06146264438239863
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.3932576783607102,
+          "attitude_deg": 0.5274585326032636,
+          "true_heading_attitude_deg": 0.3932979694159994
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.024843141315468626,
+          "attitude_deg": 0.3580343843754885,
+          "true_heading_attitude_deg": 0.024843158179126464
+        }
+      }
+    },
+    {
+      "seed": 129013,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 2.5273187284784946,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.402075875398942,
+          "attitude_deg": 2.550123716066041,
+          "true_heading_attitude_deg": 0.40217854169429545
+        },
+        "ideal": {
+          "tilt_deg": 1.5755039981841972e-14,
+          "attitude_deg": 2.5273187284784893,
+          "true_heading_attitude_deg": 1.562960157797574e-14
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.38406226893728995,
+          "attitude_deg": 2.5479599632540273,
+          "true_heading_attitude_deg": 0.3841555628833814
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.06855288837288802,
+          "attitude_deg": 2.5278505893676906,
+          "true_heading_attitude_deg": 0.0685540419850333
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.07457104537313637,
+          "attitude_deg": 2.5279831677669247,
+          "true_heading_attitude_deg": 0.07457231691369648
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.3788371046968746,
+          "attitude_deg": 2.547304259264988,
+          "true_heading_attitude_deg": 0.37892884787576575
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.0050832842712538965,
+          "attitude_deg": 2.5274094905122557,
+          "true_heading_attitude_deg": 0.005084005809124386
+        }
+      }
+    },
+    {
+      "seed": 129014,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 4.237511801436139,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.3953974479962506,
+          "attitude_deg": 4.262785526629857,
+          "true_heading_attitude_deg": 0.3954577332672243
+        },
+        "ideal": {
+          "tilt_deg": 4.467775761245786e-15,
+          "attitude_deg": 4.2375118014361375,
+          "true_heading_attitude_deg": 4.610105563477239e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.3759748356738936,
+          "attitude_deg": 4.2584073056362435,
+          "true_heading_attitude_deg": 0.37599911902772853
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.09917524964636852,
+          "attitude_deg": 4.241062068097325,
+          "true_heading_attitude_deg": 0.09920406887096647
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.10042006323857654,
+          "attitude_deg": 4.241121109014711,
+          "true_heading_attitude_deg": 0.10044923838314211
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.39002723015711,
+          "attitude_deg": 4.2597434944170285,
+          "true_heading_attitude_deg": 0.3900514495760412
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.014396886558242075,
+          "attitude_deg": 4.237614723322426,
+          "true_heading_attitude_deg": 0.014397100444271418
+        }
+      }
+    },
+    {
+      "seed": 129015,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 0.8930603442282359,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.22267783745518144,
+          "attitude_deg": 0.9180444249569294,
+          "true_heading_attitude_deg": 0.2226911036333525
+        },
+        "ideal": {
+          "tilt_deg": 6.872641093416271e-15,
+          "attitude_deg": 0.8930603442282378,
+          "true_heading_attitude_deg": 6.968074092272962e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.1961397143114402,
+          "attitude_deg": 0.9123485138415903,
+          "true_heading_attitude_deg": 0.19615036633333488
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.04816806292886964,
+          "attitude_deg": 0.8940273399468475,
+          "true_heading_attitude_deg": 0.04816920370967392
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.05355538250383453,
+          "attitude_deg": 0.894315202228481,
+          "true_heading_attitude_deg": 0.05355652689494787
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.21363502557715808,
+          "attitude_deg": 0.9161379732748872,
+          "true_heading_attitude_deg": 0.21364613656808332
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.018453856813470792,
+          "attitude_deg": 0.8930717214713948,
+          "true_heading_attitude_deg": 0.018454727829410576
+        }
+      }
+    },
+    {
+      "seed": 129016,
+      "status": "candidate",
+      "time_s": 10.0,
+      "available_by_30": true,
+      "signed_course_error_deg": 3.7352255456484253,
+      "variants": {
+        "measured": {
+          "tilt_deg": 0.2545927563758802,
+          "attitude_deg": 3.755455922971314,
+          "true_heading_attitude_deg": 0.2548565996157565
+        },
+        "ideal": {
+          "tilt_deg": 8.43932599910701e-15,
+          "attitude_deg": 3.7352255456484245,
+          "true_heading_attitude_deg": 8.366612541454766e-15
+        },
+        "ideal_gyro": {
+          "tilt_deg": 0.2368547592141863,
+          "attitude_deg": 3.7528374077529927,
+          "true_heading_attitude_deg": 0.23707139955076093
+        },
+        "ideal_accel": {
+          "tilt_deg": 0.09016713130027966,
+          "attitude_deg": 3.737908967914544,
+          "true_heading_attitude_deg": 0.09018125743169254
+        },
+        "remove_accel_bias": {
+          "tilt_deg": 0.0903671367012531,
+          "attitude_deg": 3.7378310908370413,
+          "true_heading_attitude_deg": 0.0903798084255851
+        },
+        "remove_gyro_bias": {
+          "tilt_deg": 0.21924221995143647,
+          "attitude_deg": 3.7511241881626303,
+          "true_heading_attitude_deg": 0.21944744448158873
+        },
+        "remove_both_biases": {
+          "tilt_deg": 0.0214272908649579,
+          "attitude_deg": 3.734595715611848,
+          "true_heading_attitude_deg": 0.021438438835655618
+        }
+      }
+    }
+  ]
+}

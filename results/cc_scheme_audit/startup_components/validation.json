@@ -1,0 +1,20 @@
+{
+  "candidate_id": "scheme_startup_components",
+  "new_work": true,
+  "production_changed": false,
+  "audit_complete": false,
+  "detection": "FAIL",
+  "confirmed_v08": false,
+  "concrete_blocker": null,
+  "paired_budget_exact": true,
+  "paired_signed_traces_exact": true,
+  "sha256": {
+    "900": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "129001": "0b085488eb75e690ab7b31354064815916dd3e187f8ad1880b6fa353db8c8079",
+    "129002": "3a5437de86616ef0f1e7c0aa010ba7d0c311ac65ea9e1695e5403937de72d61b"
+  },
+  "focused_tests": "10 passed in 1.43s",
+  "independent_code_review": "PASS",
+  "regression": "432 passed in 89.72s (0:01:29)",
+  "independent_evidence_review": "PASS"
+}

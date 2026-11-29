@@ -1,0 +1,23 @@
+{
+  "candidate_id": "scheme_startup_components",
+  "reviewer": "independent child agent /root/review",
+  "verdict": "PASS",
+  "scope": [
+    "scripts/audit_startup_components.py",
+    "dependencies audit_startup_attitude.py, audit_first_course.py and body-to-ENU conventions"
+  ],
+  "findings": [],
+  "checks": [
+    "first_course invoked once before oracle access, epoch/course frozen across counterfactuals",
+    "R[2,:] equals R.T @ nav up; ZYX heading agrees with body-to-ENU composition",
+    "transported_up integrates completed gyro steps only and gravity prefix below 4.9 s",
+    "all truth/injected bias use explicitly offline diagnostic, production_changed false, nonadditivity documented",
+    "unavailable candidates preserved, late candidates marked unavailable_by_30",
+    "independent synthetic execution: rotating noiseless closure <1e-10 deg, accel-bias isolation, one selection call, unavailable path"
+  ],
+  "limitations": [
+    "No production initializer or observability covariance supplied",
+    "Initial stop, forward travel, default no-Earth frame remain explicit scenario prerequisites",
+    "This code review does not constitute independent validation of full scheme or evidence report"
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "candidate_id": "scheme_startup_components",
+  "reviewer": "independent child agent /root/review",
+  "verdict": "PASS",
+  "findings": [],
+  "scope": [
+    "startup_identifiability/report.md",
+    "components.json",
+    "before/budget.json and after/budget.json",
+    "validation.json",
+    "current cited simulator/filter/pipeline source locations"
+  ],
+  "checks": [
+    "All segment H/V RMS and SSE percentages recomputed from budget JSON match reported rounding",
+    "Seed900 long-gap maximum27.68418553540943m matches quoted27.684186m",
+    "All GNSS-only/pure-INS statistics and actual gap speeds match source JSON",
+    "Before/after complete budget equality and signed-history byte equality independently verified on900/129001/129002",
+    "Held-out variant medians/maxima and course-error median/max recomputed, match report",
+    "15/16 held-out by30s; only129006 delayed to39s",
+    "Source citations for SI bias conversions, MP timing, lever frame, GNSS validity, first-order discretization and Joseph reset checked against current source",
+    "Oracle substitutions, nonadditivity, warm-start limitation, no gain/no production change and newly opened held-out status accurately disclosed"
+  ],
+  "limitations": [
+    "Whole scheme audit remains incomplete; this PASS covers checkpoint evidence integrity only",
+    "Regression432 passed in89.72s is supplied by parent and recorded in validation; reviewer did not rerun full suite",
+    "No causal initializer, joint covariance validation, tail guarantee or V0.8 acceptance implied"
+  ]
+}
