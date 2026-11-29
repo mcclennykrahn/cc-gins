@@ -7,6 +7,7 @@ from ccgins.cli import load_config, _build_inputs, _filter_config
 from ccgins.pipeline import run
 from ccgins.filters import mechanize
 from ccgins.sim import G_NAV
+from ccgins.metrics import CHI2_2_95
 from ccgins.timing import at_or_after, in_window
 from scripts.audit_drift_prior import endpoint_prior
 
@@ -56,6 +57,44 @@ def _error_summary(e, total):
                 rmse_v=float(np.sqrt(np.mean(e[:, 2]**2))),
                 max_h=float(np.sqrt(h2.max())), end_h=float(np.sqrt(h2[-1])),
                 horizontal_sse_fraction=float(h2.sum()/total) if total else None)
+
+
+def consistency_budget(t, error, covariance, outages, t_start=30., *, scenario_end=None):
+    """Position posterior consistency at the scored IMU origin and logged epoch.
+
+    Epoch fractions are descriptive for one correlated trajectory, not independent
+    Bernoulli trials or confidence bounds on future outages. Fail on invalid
+    covariance rather than silently dropping the least credible epochs.
+    """
+    t, error, covariance = map(np.asarray, (t, error, covariance))
+    if (t.ndim != 1 or t.size == 0 or error.shape != (len(t), 3)
+            or covariance.shape != (len(t), 3, 3)
+            or not all(np.isfinite(x).all() for x in (t, error, covariance))):
+        raise ValueError('finite aligned times, position errors and 3x3 covariances required')
+    if not np.allclose(covariance, covariance.swapaxes(1, 2), rtol=1e-10, atol=1e-12):
+        raise ValueError('symmetric position covariance required')
+    # Cholesky also verifies positive definiteness of the complete 3D covariance.
+    try:
+        white3 = np.linalg.solve(np.linalg.cholesky(covariance), error[..., None])[..., 0]
+        whiteh = np.linalg.solve(np.linalg.cholesky(covariance[:, :2, :2]),
+                                 error[:, :2, None])[..., 0]
+    except np.linalg.LinAlgError as exc:
+        raise ValueError('positive definite position covariance required') from exc
+    nh = np.sum(whiteh**2, axis=1)
+    n3 = np.sum(white3**2, axis=1)
+    nv = error[:, 2]**2 / covariance[:, 2, 2]
+    masks = segment_masks(t, outages, t_start, scenario_end=scenario_end)
+    if not masks['overall'].any():
+        raise ValueError('no epochs in scoring window')
+    return {name: dict(n=int(mask.sum()),
+                      anees_h=float(nh[mask].mean()/2),
+                      anees_pos=float(n3[mask].mean()/3),
+                      coverage95_h=float((nh[mask] <= CHI2_2_95).mean()),
+                      coverage95_v=float((nv[mask] <= 3.841458820694124).mean()),
+                      rms_predicted_h=float(np.sqrt(np.trace(
+                          covariance[mask, :2, :2], axis1=1, axis2=2).mean())),
+                      rms_predicted_v=float(np.sqrt(covariance[mask, 2, 2].mean())))
+            for name, mask in masks.items() if mask.any()}
 
 
 def contained_steps(truth, start, duration, *, truncate_end=False, allow_empty=False):
@@ -144,6 +183,8 @@ def main():
                                              scenario_end=truth.t[-1]),
                    gnss_only=(budget(gnss.t[gmask], ge[gmask], [], t_start)['overall']
                               if gmask.any() else None))
+        row['position_consistency'] = consistency_budget(
+            log.t, error, log.P_pos, gs.outages, t_start, scenario_end=truth.t[-1])
         row['pure_ins_truth_initialized'] = pure_ins_budget(truth, imu, gs.outages,
                                                            earth=cfg.earth_model(),
                                                            truncate_end=True,

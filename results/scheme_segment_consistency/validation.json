@@ -1,0 +1,20 @@
+[
+  {
+    "seed": 900,
+    "legacy_budget_identical": true,
+    "error_trace_identical": true,
+    "trace_sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+  },
+  {
+    "seed": 152001,
+    "legacy_budget_identical": true,
+    "error_trace_identical": true,
+    "trace_sha256": "0b508360ead2ac0497cbefed9e637d4de340fa54e85f270b82d38beaada03def"
+  },
+  {
+    "seed": 152002,
+    "legacy_budget_identical": true,
+    "error_trace_identical": true,
+    "trace_sha256": "788b1aa4ea9f0fe61f27012ecd32f5f6be728678532ed41346b3a21bda380ac5"
+  }
+]

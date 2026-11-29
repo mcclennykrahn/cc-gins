@@ -1,0 +1,29 @@
+{
+  "audit_complete": false,
+  "detection": "FAIL",
+  "confirmed_v08": false,
+  "remaining_work": [
+    {
+      "priority": 1,
+      "task": "Separate entry-state uncertainty from in-gap drift using independent alignment draws and matched straight/manoeuvre controls",
+      "acceptance": "Report paired per-segment accuracy and full joint-state covariance over independent drives; do not treat correlated epochs as independent trials"
+    },
+    {
+      "priority": 2,
+      "task": "Validate sensor-only causal initialization",
+      "acceptance": "Use only measurements available at startup, estimate uncertainty and refuse unobservable heading/bias states; compare against synthetic truth-relative initializer separately"
+    },
+    {
+      "priority": 3,
+      "task": "Joint process, colored-GNSS and NHC calibration",
+      "acceptance": "Preserve online causality and information budget; promote only with independent held-out accuracy and covariance evidence, not single-seed coverage or sigma tuning"
+    },
+    {
+      "priority": 4,
+      "task": "Physical replay and operational segment tails",
+      "acceptance": "Validate mounting, timing, units and scoring point on real sensor replay before operational accuracy guarantees"
+    }
+  ],
+  "current_stop_reason": "Bounded inherited diagnostic completed. Three synthetic drives with fixed truth-relative alignment cannot close whole-scheme operational validation. No production equation correction or new accuracy improvement is justified by this evidence.",
+  "concrete_evidence_limit": "No physical replay measurement set validated in this round; independent alignment and joint calibration studies remain required."
+}
