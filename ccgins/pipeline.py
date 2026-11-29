@@ -165,6 +165,24 @@ def mount_matrix(pitch, yaw):
     return C_bv.T
 
 
+def _validate_imu_epochs(truth, imu):
+    """Batch propagation consumes one start-tagged sample per fixed interval."""
+    epochs = np.asarray(truth.t)
+    if (epochs.ndim != 1 or not len(epochs) or not np.isfinite(epochs).all()
+            or not np.isfinite(truth.dt) or truth.dt <= 0
+            or not np.isclose(imu.dt, truth.dt, rtol=1e-10, atol=0)):
+        raise ValueError("batch propagation requires matching positive IMU periods")
+    expected = epochs[0] + np.arange(len(epochs)) * truth.dt
+    if np.any(np.diff(epochs) <= 0) or not np.allclose(epochs, expected, atol=1e-7, rtol=0):
+        raise ValueError("batch propagation requires a uniform reference grid")
+    times = np.asarray(imu.t)
+    if (times.ndim != 1 or times.size not in (epochs.size - 1, epochs.size)
+            or not np.allclose(times, epochs[:times.size], atol=1e-7, rtol=0)):
+        raise ValueError("IMU timestamps must identify propagation interval starts")
+    if np.shape(imu.gyro) != (times.size, 3) or np.shape(imu.accel) != (times.size, 3):
+        raise ValueError("IMU gyro and accel must have three components per timestamp")
+
+
 def _gnss_epoch_lookup(gnss, imu_times):
     """Build the batch lookup for fixes already aligned to the IMU grid."""
     indices = np.asarray(gnss.idx)
@@ -204,6 +222,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         raise ValueError("positive motion cadence and ZUPT sigma required")
     if cfg.gnss_aci and (cfg.adaptive_r or cfg.baseline_range_anchor is not None):
         raise ValueError("GNSS ACI cannot be combined with adaptive R or scalar range coupling")
+    _validate_imu_epochs(truth, imu)
     gnss_at = _gnss_epoch_lookup(gnss, truth.t)
     nhc_var = cfg.nhc_variances()
     noise = NoiseParams.from_spec(imu_spec, dt=truth.dt)

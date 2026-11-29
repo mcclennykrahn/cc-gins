@@ -24,3 +24,24 @@ def test_batch_rejects_ambiguous_gnss_epochs(indices, timestamps, message):
     gnss = replace(gnss, idx=np.asarray(indices), t=np.asarray(timestamps))
     with pytest.raises(ValueError, match=message):
         run(truth, imu, gnss, imu_spec, gnss_spec, Config())
+
+
+def test_batch_imu_interval_contract():
+    truth = generate_trajectory(2., seed=1)
+    spec, gs = ImuSpec(), GnssSpec()
+    imu = simulate_imu(truth, spec, seed=1)
+    gnss = simulate_gnss(truth, gs, seed=1)
+    def navigate(reference, samples):
+        return run(reference, samples, gnss, spec, gs, Config())
+
+    for bad, message in [(replace(imu, t=imu.t + .01), "interval starts"),
+                         (replace(imu, dt=.02), "periods"),
+                         (replace(imu, gyro=imu.gyro[:-1]), "per timestamp")]:
+        with pytest.raises(ValueError, match=message):
+            navigate(truth, bad)
+    jittered = truth.t.copy()
+    jittered[10] += .001
+    with pytest.raises(ValueError, match="uniform"):
+        navigate(replace(truth, t=jittered), imu)
+    interval_samples = replace(imu, t=imu.t[:-1], accel=imu.accel[:-1], gyro=imu.gyro[:-1])
+    np.testing.assert_array_equal(navigate(truth, interval_samples).p_est, navigate(truth, imu).p_est)
