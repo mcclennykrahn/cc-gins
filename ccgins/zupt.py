@@ -191,7 +191,8 @@ class OdometryData:
     def __init__(self, t, speed, sigma, C_vb, lever_b, valid=None):
         self.t, self.speed = np.asarray(t, float), np.asarray(speed, float)
         self.sigma = np.broadcast_to(np.asarray(sigma, float), self.t.shape).copy()
-        self.C_vb, self.lever_b = np.asarray(C_vb, float), np.asarray(lever_b, float)
+        self.C_vb = np.array(C_vb, dtype=float, copy=True)
+        self.lever_b = np.array(lever_b, dtype=float, copy=True)
         self.valid = np.ones(self.t.shape, bool) if valid is None else np.asarray(valid, bool)
         if (self.t.ndim != 1 or self.speed.shape != self.t.shape or self.valid.shape != self.t.shape
                 or not np.isfinite(np.r_[self.t, self.speed, self.sigma]).all()

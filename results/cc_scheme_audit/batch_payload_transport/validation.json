@@ -1,0 +1,36 @@
+{
+  "pytest": "504 passed in 95.48s (0:01:35)",
+  "independent_review": "PASS",
+  "paired_identical_sha256": {
+    "budget.json": "8ff1ca84d2cbaf7390ad597cc276cb62662210da778d11eb6bdd6203e2c04000",
+    "errors_900.csv": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "errors_153101.csv": "8500f7e4d9dce39f66fb9babe7d99f56972a3205b47c3babfc602da698ba8a03",
+    "errors_153102.csv": "32167038a7380e570120178ab703f6cc9b6e6796093bd4a521b50fddbff2bdee"
+  },
+  "probes": {
+    "before": {
+      "noiseless_closure": {
+        "max_position_m": 1.2172970346899976e-09,
+        "max_velocity_mps": 1.9691165013297293e-11,
+        "max_rotation_matrix_frobenius": 3.348152828814099e-14
+      },
+      "wheel_geometry_mutation": {
+        "covariance_frobenius_delta": 0.08102402795313378,
+        "velocity_mps_delta": 0.00010195592287015183,
+        "control_accepted": 1
+      }
+    },
+    "after": {
+      "noiseless_closure": {
+        "max_position_m": 1.2172970346899976e-09,
+        "max_velocity_mps": 1.9691165013297293e-11,
+        "max_rotation_matrix_frobenius": 3.348152828814099e-14
+      },
+      "wheel_geometry_mutation": {
+        "covariance_frobenius_delta": 0.0,
+        "velocity_mps_delta": 0.0,
+        "control_accepted": 1
+      }
+    }
+  }
+}

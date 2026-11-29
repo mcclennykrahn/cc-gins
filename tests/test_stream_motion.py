@@ -188,3 +188,21 @@ def test_untrusted_quiet_fix_breaks_stop_confirmation(kind, rejected_epoch, inte
     assert any(t <= rejected_epoch for t in times) == (rejected_epoch == 4)
     next_anchor = rejected_epoch + (1 if interruption == 'rejected' else 2)
     assert min(t for t in times if t > rejected_epoch) > next_anchor + 2
+
+
+def test_queued_wheel_measurement_owns_mounting_geometry():
+    truth, spec, gs, imu, _, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, spec, gs, cfg)
+    reference = StreamingNavigator.from_truth(truth, spec, gs, cfg)
+    t = truth.t[1]
+    mount, lever = np.eye(3), np.zeros(3)
+    nav.push_odometry(t, 1., .1, mount, lever)
+    reference.push_odometry(t, 1., .1, mount.copy(), lever.copy())
+    mount[:] = 0.
+    lever[:] = 100.
+    for k in range(2):
+        for stream in (nav, reference):
+            stream.push_imu(truth.t[k], imu.accel[k], imu.gyro[k])
+    assert reference.motion['odometry_accepted'] == 1
+    np.testing.assert_array_equal(nav.get_state().velocity, reference.get_state().velocity)
+    np.testing.assert_array_equal(nav.get_state().covariance, reference.get_state().covariance)

@@ -181,6 +181,11 @@ def _validate_imu_epochs(truth, imu):
         raise ValueError("IMU timestamps must identify propagation interval starts")
     if np.shape(imu.gyro) != (times.size, 3) or np.shape(imu.accel) != (times.size, 3):
         raise ValueError("IMU gyro and accel must have three components per timestamp")
+    steps = epochs.size - 1
+    for samples in (imu.gyro, imu.accel):
+        used = np.asarray(samples)[:steps]
+        if used.size and (used.dtype.kind not in "iuf" or not np.isfinite(used).all()):
+            raise ValueError("finite IMU acceleration and angular rate required for propagation")
 
 
 def _gnss_epoch_lookup(gnss, imu_times):
@@ -196,6 +201,39 @@ def _gnss_epoch_lookup(gnss, imu_times):
     if not np.allclose(times, imu_times[indices], atol=1e-7, rtol=0):
         raise ValueError("GNSS timestamps must align with their indexed IMU epochs")
     return {int(index): row for row, index in enumerate(indices)}
+
+
+def _gnss_variances(gnss, cfg):
+    """Validate batch fix payloads and prepare the variances used by the filter."""
+    valid = np.asarray(gnss.valid)
+    positions = np.asarray(gnss.pos)
+    if (valid.shape != np.shape(gnss.t) or valid.dtype != np.dtype(bool)
+            or positions.shape != (valid.size, 3)):
+        raise ValueError("GNSS requires a boolean validity flag and three position components per epoch")
+    # The batch filter ignores epoch zero and outage placeholders.
+    used = valid & (np.asarray(gnss.idx) != 0)
+    if used.any() and (positions.dtype.kind not in "iuf" or not np.isfinite(positions[used]).all()):
+        raise ValueError("finite GNSS position required at valid propagated epochs")
+    max_sigma = np.sqrt(np.finfo(float).max)
+    nominal = np.asarray(gnss.sigma)
+    if (nominal.shape != (3,) or nominal.dtype.kind not in "iuf"
+            or not np.all((nominal >= 0) & (nominal <= max_sigma))):
+        raise ValueError("GNSS nominal sigma requires three nonnegative values with finite variances")
+    epoch_variances = None
+    if cfg.use_epoch_sigma and gnss.sigma_ep is not None:
+        sigma = np.asarray(gnss.sigma_ep)
+        if sigma.shape != positions.shape:
+            raise ValueError("GNSS epoch sigma requires three standard deviations per epoch")
+        used_sigma = sigma[used]
+        floor = np.asarray(cfg.gnss_sigma_floor)
+        if (floor.ndim != 0 or floor.dtype.kind not in "iuf" or not 0 <= floor <= max_sigma
+                or (used_sigma.size and (used_sigma.dtype.kind not in "iuf"
+                    or not np.all((used_sigma >= 0) & (used_sigma <= max_sigma))))):
+            raise ValueError("GNSS epoch sigma and floor require nonnegative values with finite variances")
+        epoch_variances = np.zeros(positions.shape)
+        if used_sigma.size:
+            epoch_variances[used] = np.maximum(used_sigma.astype(float), float(floor)) ** 2
+    return nominal.astype(float) ** 2, epoch_variances
 
 
 def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=None,
@@ -224,6 +262,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         raise ValueError("GNSS ACI cannot be combined with adaptive R or scalar range coupling")
     _validate_imu_epochs(truth, imu)
     gnss_at = _gnss_epoch_lookup(gnss, truth.t)
+    nominal_variances, epoch_variances = _gnss_variances(gnss, cfg)
     nhc_var = cfg.nhc_variances()
     noise = NoiseParams.from_spec(imu_spec, dt=truth.dt)
     C_vb = None if cfg.mount_py is None else mount_matrix(*cfg.mount_py)
@@ -238,7 +277,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     earth = cfg.earth_model()
     A = make_filter(cfg.filter, R0, v0, p0, P0, noise, earth=earth)
     lever = gnss_spec.lever_arm
-    Rm = np.diag(gnss.sigma**2)
+    Rm = np.diag(nominal_variances)
     adaptive = AdaptiveR(Rm) if cfg.adaptive_r else None
     coupler = None if cfg.baseline_range_anchor is None else BaselineRangeCoupler(cfg.baseline_range_anchor)
     range_alarm_time = None
@@ -483,8 +522,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             m = gnss_at[kk]
             if gnss.valid[m]:
                 zg = gnss.pos[m]
-                if cfg.use_epoch_sigma and gnss.sigma_ep is not None:
-                    Rm = np.diag(np.maximum(gnss.sigma_ep[m], cfg.gnss_sigma_floor) ** 2)
+                if epoch_variances is not None:
+                    Rm = np.diag(epoch_variances[m])
                 slow_fix = False
                 if detector is not None and cfg.zupt_require_gnss_stop:
                     if previous_fix is not None:
