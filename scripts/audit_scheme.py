@@ -44,15 +44,17 @@ def budget(t, error, outages, t_start=30., *, scenario_end=None):
     total = np.sum(error[masks['overall'], :2]**2)
     rows = {}
     for name, mask in masks.items():
-        e = error[mask]
-        if not len(e):
-            continue
-        h2 = np.sum(e[:, :2]**2, axis=1)
-        rows[name] = dict(n=len(e), rmse_h=float(np.sqrt(h2.mean())),
-                          rmse_v=float(np.sqrt(np.mean(e[:, 2]**2))),
-                          max_h=float(np.sqrt(h2.max())), end_h=float(np.sqrt(h2[-1])),
-                          horizontal_sse_fraction=float(h2.sum()/total) if total else None)
+        if mask.any():
+            rows[name] = _error_summary(error[mask], total)
     return rows
+
+
+def _error_summary(e, total):
+    h2 = np.sum(e[:, :2]**2, axis=1)
+    return dict(n=len(e), rmse_h=float(np.sqrt(h2.mean())),
+                rmse_v=float(np.sqrt(np.mean(e[:, 2]**2))),
+                max_h=float(np.sqrt(h2.max())), end_h=float(np.sqrt(h2[-1])),
+                horizontal_sse_fraction=float(h2.sum()/total) if total else None)
 
 
 def contained_steps(truth, start, duration, *, truncate_end=False, allow_empty=False):
@@ -145,11 +147,12 @@ def main():
                                                            earth=cfg.earth_model(),
                                                            truncate_end=True,
                                                            allow_empty=True)
+        total = np.sum(error[at_or_after(log.t, t_start), :2]**2)
         row['bins'] = []
         for s in np.arange(t_start, truth.t[-1], 10.):
             m = in_window(log.t, s, min(s + 10., truth.t[-1]))
             if m.any():
-                row['bins'].append(dict(start=float(s), **budget(log.t[m], error[m], [], s)['overall']))
+                row['bins'].append(dict(start=float(s), **_error_summary(error[m], total)))
         result['rows'].append(row)
         np.savetxt(out/f'errors_{seed}.csv', np.column_stack([log.t,error]),
                    delimiter=',', header='t,error_e,error_n,error_u', comments='')

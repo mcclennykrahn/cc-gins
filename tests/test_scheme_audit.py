@@ -329,3 +329,25 @@ def test_audit_keeps_gnss_gap_when_no_complete_imu_step_fits(tmp_path, monkeypat
     assert row['segments']['outage_1.99_2.01']['n'] == 1
     assert row['gnss_only']['n'] == 3
     assert row['pure_ins_truth_initialized'] == [dict(start=1.99, duration=.02, n_steps=0)]
+
+
+def test_time_bin_shares_use_all_scored_epochs(tmp_path, monkeypatch):
+    import json
+    import sys
+    import yaml
+    from scripts.audit_scheme import main
+    config = dict(scenario=dict(duration=22., dt=.1), metrics=dict(t_start=1.))
+    path = tmp_path / 'config.yaml'
+    path.write_text(yaml.safe_dump(config))
+    monkeypatch.setattr(sys, 'argv', ['audit_scheme', '--config', str(path),
+                                     '--out', str(tmp_path), '--seeds', '900'])
+    main()
+    row = json.loads((tmp_path / 'budget.json').read_text())['rows'][0]
+    t, east, north, _ = np.loadtxt(tmp_path / 'errors_900.csv', delimiter=',',
+                                   skiprows=1).T
+    squared = east**2 + north**2
+    for bin_row in row['bins']:
+        start = bin_row['start']
+        selected = (t >= start) & (t < min(start + 10, 22))
+        expected = squared[selected].sum() / squared[t >= 1].sum()
+        assert bin_row['horizontal_sse_fraction'] == pytest.approx(expected)
