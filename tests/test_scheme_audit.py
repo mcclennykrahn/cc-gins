@@ -225,6 +225,41 @@ def test_audit_cli_honors_configured_scoring_and_fractional_duration(tmp_path, m
     assert 'terminal_available' not in segments
 
 
+def test_audit_cli_reports_terminal_outage_with_only_recorded_steps(tmp_path, monkeypatch):
+    import json
+    import sys
+    import yaml
+    from scripts.audit_scheme import main
+
+    config = dict(scenario=dict(seed=9, duration=2.96, dt=.1),
+                  gnss=dict(outages=[dict(start=1., duration=2.)]),
+                  metrics=dict(t_start=1.))
+    path = tmp_path / 'scenario.yaml'
+    path.write_text(yaml.safe_dump(config))
+    out = tmp_path / 'evidence'
+    monkeypatch.setattr(sys, 'argv', ['audit_scheme', '--config', str(path), '--out',
+                                     str(out), '--seeds', '9'])
+    main()
+    row = json.loads((out / 'budget.json').read_text())['rows'][0]
+    assert row['segments']['outage_1_3']['n'] == 2
+    assert 'terminal_available' not in row['segments']
+    assert row['gnss_only'] is None
+    replay, = row['pure_ins_truth_initialized']
+    assert replay['right_censored'] is True
+    assert replay['actual_end'] == pytest.approx(2.9)
+    assert replay['propagated_duration'] == pytest.approx(1.9)
+    assert replay['n_steps'] == 19
+
+
+@pytest.mark.parametrize('start', [2.85, 2.9, 3.])
+def test_censored_outage_without_full_steps_has_no_drift_metric(start):
+    from scripts.audit_scheme import pure_ins_budget
+
+    truth = SimpleNamespace(t=np.arange(30) * .1)
+    rows = pure_ins_budget(truth, None, [(start, 1.)], truncate_end=True)
+    assert rows == [dict(start=start, duration=1., right_censored=True, n_steps=0)]
+
+
 @pytest.mark.parametrize('start', [-1., float('nan'), float('inf')])
 def test_audit_cli_rejects_invalid_scoring_start(tmp_path, monkeypatch, start):
     import sys

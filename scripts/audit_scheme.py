@@ -55,33 +55,48 @@ def budget(t, error, outages, t_start=30., *, scenario_end=None):
     return rows
 
 
-def contained_steps(truth, start, duration):
+def contained_steps(truth, start, duration, *, truncate_end=False):
     """Indices bounding complete IMU steps contained in a requested interval."""
     end = start + duration
     if duration <= 0 or not np.isfinite([start, end]).all():
         raise ValueError("pure INS outage must have finite bounds and positive duration")
-    if not at_or_after(start, truth.t[0]) or not at_or_after(truth.t[-1], end):
+    truncated = not at_or_after(truth.t[-1], end)
+    if not at_or_after(start, truth.t[0]) or (truncated and not truncate_end):
         raise ValueError("pure INS outage must lie within the truth trajectory")
+    if truncated:
+        end = truth.t[-1]
+        if at_or_after(start, end):
+            return None
     first = int(np.flatnonzero(at_or_after(truth.t, start))[0])
     last = int(np.flatnonzero(at_or_after(truth.t, end))[0])
     if not at_or_after(end, truth.t[last]):
         last -= 1
     if last <= first:
+        if truncated:
+            return None
         raise ValueError("pure INS outage contains no complete IMU step")
     return first, last
 
 
-def pure_ins_budget(truth, imu, outages, *, earth=None):
+def pure_ins_budget(truth, imu, outages, *, earth=None, truncate_end=False):
     """Propagate complete steps inside requested outages; report actual grid bounds.
 
     Narrow off-grid bounds rather than inventing fractional IMU samples.
+    With truncate_end, mark outages extending beyond the final truth epoch.
     This is an exact-truth-initialized diagnostic, never an online result.
     """
     if earth is None:
         earth = {'w_ie': None, 'g': G_NAV}
     rows = []
     for start, duration in outages:
-        first, last = contained_steps(truth, start, duration)
+        bounds = contained_steps(truth, start, duration, truncate_end=truncate_end)
+        row = dict(start=start, duration=duration)
+        if not at_or_after(truth.t[-1], start + duration):
+            row['right_censored'] = True
+        if bounds is None:
+            rows.append(dict(row, n_steps=0))
+            continue
+        first, last = bounds
         R, v, p = truth.R[first].copy(), truth.v[first].copy(), truth.p[first].copy()
         errors = []
         for k in range(first, last):
@@ -89,7 +104,7 @@ def pure_ins_budget(truth, imu, outages, *, earth=None):
                                 earth=earth)
             errors.append(p - truth.p[k + 1])
         e = np.asarray(errors)
-        rows.append(dict(start=start, duration=duration,
+        rows.append(dict(row,
             actual_start=float(truth.t[first]), actual_end=float(truth.t[last]),
             propagated_duration=float(truth.t[last] - truth.t[first]), n_steps=last-first,
             rmse_h=float(np.sqrt(np.mean(np.sum(e[:, :2]**2, axis=1)))),
@@ -124,7 +139,8 @@ def main():
                    gnss_only=(budget(gnss.t[gmask], ge[gmask], [], t_start)['overall']
                               if gmask.any() else None))
         row['pure_ins_truth_initialized'] = pure_ins_budget(truth, imu, gs.outages,
-                                                           earth=cfg.earth_model())
+                                                           earth=cfg.earth_model(),
+                                                           truncate_end=True)
         row['bins'] = []
         for s in np.arange(t_start, truth.t[-1], 10.):
             m = in_window(log.t, s, min(s + 10., truth.t[-1]))
