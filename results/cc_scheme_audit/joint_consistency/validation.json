@@ -1,0 +1,29 @@
+{
+  "candidate_id": "scheme_joint_consistency",
+  "new_work": true,
+  "parent": "be024843ee0bcffe8a13a0735cddf9b158e45cd4",
+  "paired_equal": {
+    "budget.json": true,
+    "errors_900.csv": true,
+    "errors_133001.csv": true,
+    "errors_133002.csv": true
+  },
+  "sha256": {
+    "budget.json": "73d8c945bed7b3384ac83aa1e2bbbd5f9d1e4cbb2a5c3ab30ecb4b43c30cd8e9",
+    "errors_900.csv": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "errors_133001.csv": "15e12416eac8ca3635916632eacede0be44ebf32fef86303ce06eb1397e1b8b9",
+    "errors_133002.csv": "ad811274f3cdf378daa31f4c6524aaa2d68ae3f307be8bc8fe76c9a9fa0f03bf"
+  },
+  "confirmed_v08": false,
+  "detection": "FAIL",
+  "audit_complete": false,
+  "pytest": "441 passed in 83.07s (0:01:23)",
+  "code_review": "PASS",
+  "residual_plan": [
+    "Operational causal initialization with refusal/uptime scoring",
+    "Causal speed-dependent Q against joint covariance diagnostics and colored-GNSS/motion controls",
+    "Disjoint outage-tail validation after any structural candidate"
+  ],
+  "blocker": null,
+  "evidence_review": "PASS"
+}

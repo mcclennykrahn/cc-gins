@@ -1,0 +1,21 @@
+{
+  "candidate_id": "scheme_joint_consistency",
+  "reviewer": "independent child agent joint_review",
+  "verdict": "PASS",
+  "findings": [],
+  "checks": {
+    "paired_equality": "Independently byte-compared before/after budget.json and three signed CSV traces; all four SHA256 values match validation.json.",
+    "per_segment": "Independently recomputed n, H/V RMS, horizontal peak/endpoint and SSE fractions from signed CSVs for all 21 segment rows; matches budget JSON to 1e-10 and report rounding.",
+    "joint_consistency": "Independently recomputed 30 checkpoint/block NEES aggregates using Cholesky whitening rather than production solve expression; max absolute difference 2.220446049250313e-15. Coverage, component RMS and ideal Gaussian intervals also match.",
+    "covariance": "All 40 saved 15x15 checkpoint covariances symmetric to 1e-9 and positive definite.",
+    "sample_count": "Eight distinct scenario and alignment seeds; one sample per drive per epoch. Within-drive checkpoints explicitly dependent. Native-init paired metrics separated from varied-init ensemble.",
+    "report": "Per-segment, GNSS-only, pure INS and joint consistency tables match evidence. Corrected file/line references checked. No accuracy improvement or new production bug claimed; structural conclusions appropriately limited.",
+    "regression": "Full regression log records 441 passed in 83.07s; independent targeted run was 47 passed in 1.90s.",
+    "gates": "DETECTION FAIL, confirmed_v08=false, audit_complete=false preserved."
+  },
+  "limitations": [
+    "Eight independent drives do not establish tail guarantees.",
+    "Gaussian intervals are ideal-reference diagnostics under model mismatch.",
+    "Current operational causal initializer and structural calibration work remain incomplete."
+  ]
+}

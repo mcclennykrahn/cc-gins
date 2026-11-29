@@ -98,6 +98,11 @@ def test_bias_diagnostics_are_optional_and_do_not_change_navigation():
     plain = run(truth, imu, gnss, spec, gs, Config(pseudo='nhc'))
     diag = run(truth, imu, gnss, spec, gs, Config(pseudo='nhc'), log_covariance=True)
     assert plain.extra['bias_est'] is None
+    assert plain.extra['rotation_est'] is None
+    assert diag.extra['rotation_est'].shape == (len(diag.t), 3, 3)
+    np.testing.assert_allclose(
+        np.einsum('nji,nj->ni', diag.extra['rotation_est'], diag.v_est),
+        diag.extra['vb_est'], atol=1e-12)
     assert diag.extra['bias_est'].shape == (len(diag.t), 6)
     assert np.all(np.isfinite(diag.extra['bias_est']))
     np.testing.assert_array_equal(plain.p_est, diag.p_est)

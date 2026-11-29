@@ -1,0 +1,17 @@
+{
+  "candidate_id": "scheme_joint_consistency",
+  "reviewer": "independent child agent joint_review",
+  "verdict": "PASS",
+  "findings": [],
+  "checks": {
+    "invariant_error": "Matches Log(X_true X_est^-1) and additive true-est body biases; inverse left-Jacobian treatment agrees with finite InEKF injection.",
+    "covariance": "Joint NEES retains full covariance; contiguous marginal slices correctly preserve within-block correlations.",
+    "timing": "Posterior log state at truth kk; bias[k] is latent epoch bias and IMU[k] drives subsequent interval. Fixed 59.9/89.9/119.9/179.9 checkpoints avoid reacquisition epochs.",
+    "independence": "One sample per drive per checkpoint; deterministic distinct scenario/alignment seeds. Checkpoints within drive are explicitly dependent.",
+    "logging": "New copies are opt-in and after updates; no filter mutation on inspected code path."
+  },
+  "targeted_pytest": "47 passed in 1.90s",
+  "command": "OPENBLAS_NUM_THREADS=1 PYTHONPATH=. /tmp/ccgins-accuracy-venv/bin/python -m pytest tests/test_joint_consistency.py tests/test_covariance_reset.py tests/test_scheme_audit.py -q",
+  "re_review_required": false,
+  "initial_failure": "Fixed NoiseParams fixture; preserved initial FAIL report separately."
+}
