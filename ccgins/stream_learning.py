@@ -59,7 +59,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
             window=cfg.aci_window) if cfg.gnss_aci else None
         self.cusum = Cusum(cfg.cusum_k, cfg.cusum_h, recovery_epochs=cfg.recovery_epochs,
                            recovery_q=cfg.recovery_q)
-        self.guard_ref = (GuardReferenceHealth(cfg.guard_ref_max_age)
+        self.guard_ref = (GuardReferenceHealth(cfg.guard_ref_max_age, start_t=None)
                           if cfg.guard_ref_health else None)
         self.next_reset = None
         self.guard_ref_fallbacks = 0

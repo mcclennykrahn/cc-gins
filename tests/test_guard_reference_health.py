@@ -103,6 +103,36 @@ def _cfg(**kw):
     return Config(**base)
 
 
+@pytest.mark.parametrize('outage_start', [0., 2.])
+@pytest.mark.parametrize('duration', [3.2, 4.2])
+def test_unavailable_reset_boundary_does_not_invent_received_fix(outage_start, duration):
+    torch.set_num_threads(1)
+    net = load('results/motionnet.pt')
+    sc = make_scenario(500, duration=duration)
+    available = ~((sc.gnss.t >= outage_start) & (sc.gnss.t < 4.))
+    sc = replace(sc, gnss=replace(sc.gnss, valid=available))
+    cfg = Config(guard_ref_health=True, pseudo='learned_vel', monitor='dual',
+                 dr_reset_period=2., cusum_h=1e10, gnss_gate=1e10)
+    batch = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+                cfg, model=net, log_covariance=True)
+    nav = _feed_stream(sc, cfg, net)
+    summary = batch.extra['guard_ref_health']
+    assert summary == nav.guard_ref.summary()
+    assert summary['resets'] == 0
+    if duration < 4.:
+        assert summary['intervals'] == 1
+        assert summary['last_fix_t'] == (None if outage_start == 0. else 1.)
+        assert summary['accepted'] == (0 if outage_start == 0. else 1)
+        assert not summary['healthy']
+    else:
+        assert summary['start_t'] == 4.
+        assert summary['reset_skips'] == 1
+        assert summary['last_fix_t'] == 4.
+    np.testing.assert_allclose(nav.get_state().position, batch.p_est[-1], rtol=0, atol=1e-9)
+    np.testing.assert_allclose(nav.get_state().covariance,
+                               batch.extra['covariance'][-1], rtol=0, atol=1e-9)
+
+
 def test_loaded_checkpoint_defaults_and_healthy_noop():
     torch.set_num_threads(1)
     net = load('results/motionnet.pt')

@@ -40,7 +40,7 @@ class GuardReferenceHealth:
     REASONS = ("missing", "stale", "rejected", "forced", "nonfinite",
                "alarm", "recovery")
 
-    def __init__(self, max_age: float = 1.5, *, start_t: float = 0.0):
+    def __init__(self, max_age: float = 1.5, *, start_t: float | None = 0.0):
         if not np.isfinite(max_age) or max_age <= 0:
             raise ValueError("guard-reference max_age must be finite and positive")
         self.max_age = float(max_age)
@@ -59,7 +59,8 @@ class GuardReferenceHealth:
         # Interval counts include the current interval; neither measures duration.
         self.reason_events = dict.fromkeys(self.REASONS, 0)
         self.reason_intervals = dict.fromkeys(self.REASONS, 0)
-        self.begin(start_t)
+        if start_t is not None:
+            self.begin(start_t)
 
     def begin(self, t) -> None:
         """Start a new whole-interval assessment (scheduled DR boundary)."""

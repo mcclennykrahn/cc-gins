@@ -567,7 +567,9 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     grh.observe(t, accepted=fix_accepted, q=q_obs, forced=forced,
                                 alarm=bool(was or cus.alarm), recovery=recovered)
             # DR channel re-seeding
-            if B is not None and (t - t_last_reset) >= cfg.dr_reset_period:
+            # Invalid placeholder rows are not received fixes. Like streaming,
+            # defer boundary assessment until a valid fix supplies fresh evidence.
+            if gnss.valid[m] and B is not None and (t - t_last_reset) >= cfg.dr_reset_period:
                 if grh is None:
                     if not cus.alarm and cus.g < 0.25 * cfg.cusum_h and (t - t_last_gnss) < 1.5:
                         B = A.copy()
