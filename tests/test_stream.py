@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 
 from ccgins.pipeline import Config, run
 from ccgins.sim import GnssSpec, ImuSpec, generate_trajectory, simulate_gnss, simulate_imu
@@ -70,3 +71,37 @@ def test_out_of_order_gnss_matches_in_order():
     np.testing.assert_allclose(a.attitude, b.attitude, atol=1e-12, rtol=0)
     np.testing.assert_allclose(a.covariance, b.covariance, atol=1e-12, rtol=0)
     np.testing.assert_allclose(a.position_covariance, b.position_covariance, atol=1e-12, rtol=0)
+
+
+def test_stream_rejects_buffered_gnss_before_first_imu_and_can_retry():
+    truth, imu_spec, gnss_spec, imu, _, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, imu_spec, gnss_spec, cfg)
+    t = 100.
+    fix = (t, truth.p[0], 1.)
+    nav.push_gnss(*fix)
+    initial_position = nav.filter.p.copy()
+    with pytest.raises(ValueError, match="GNSS precedes first IMU epoch"):
+        nav.push_imu(t + truth.dt, imu.accel[0], imu.gyro[0])
+    with pytest.raises(RuntimeError, match="no IMU sample"):
+        nav.get_state()
+    np.testing.assert_array_equal(nav.filter.p, initial_position)
+
+    nav.push_imu(t, imu.accel[0], imu.gyro[0])
+    reference = StreamingNavigator.from_truth(truth, imu_spec, gnss_spec, cfg)
+    reference.push_imu(t, imu.accel[0], imu.gyro[0])
+    reference.push_gnss(*fix)
+    assert nav.get_state().t == t
+    np.testing.assert_array_equal(nav.get_state().position, reference.get_state().position)
+    np.testing.assert_array_equal(nav.get_state().covariance, reference.get_state().covariance)
+
+
+@pytest.mark.parametrize("timestamp", [np.nan, np.inf, -np.inf])
+def test_stream_rejects_nonfinite_sensor_timestamps(timestamp):
+    truth, imu_spec, gnss_spec, imu, _, cfg = _data()
+    nav = StreamingNavigator.from_truth(truth, imu_spec, gnss_spec, cfg)
+    with pytest.raises(ValueError, match="finite GNSS timestamp"):
+        nav.push_gnss(timestamp, truth.p[0], 1.)
+    with pytest.raises(ValueError, match="finite IMU timestamp"):
+        nav.push_imu(timestamp, imu.accel[0], imu.gyro[0])
+    nav.push_imu(truth.t[0], imu.accel[0], imu.gyro[0])
+    assert nav.get_state().t == truth.t[0]

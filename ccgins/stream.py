@@ -132,9 +132,12 @@ class StreamingNavigator:
         """Push an IMU sample valid from time `t` until the next sample.
 
         The sample is propagated once the next timestamp is known, so no integration
-        step is taken when the first sample arrives.
+        step is taken when the first sample arrives. Buffered GNSS must be at or
+        after the first IMU epoch.
         """
         t = float(t)
+        if not np.isfinite(t):
+            raise ValueError("finite IMU timestamp required")
         acc = np.asarray(acc, float).reshape(3)
         gyro = np.asarray(gyro, float).reshape(3)
 
@@ -143,6 +146,8 @@ class StreamingNavigator:
         if self.t is None and self._odo_epochs and self._odo_epochs[0] <= t+_EPS:
             raise ValueError("odometry requires a propagated IMU epoch")
         if self.t is None:
+            if self._gnss and self._gnss[0][0] < t - _EPS:
+                raise ValueError("GNSS precedes first IMU epoch")
             self.t = t
             self._last_imu = (t, acc, gyro)
             self._apply_due_gnss(t)
@@ -232,6 +237,8 @@ class StreamingNavigator:
         past cannot be reconstructed and raises `ValueError`.
         """
         t = float(t)
+        if not np.isfinite(t):
+            raise ValueError("finite GNSS timestamp required")
         pos = np.asarray(pos, float).reshape(3)
         cov = self._as_cov(cov)
 

@@ -85,15 +85,11 @@ class LearnedStreamingNavigator(StreamingNavigator):
         if cfg is None:
             raise ValueError("explicit learned streaming Config required")
         R, v, p, P = initial_state(truth, cfg.init_seed, cfg.p0_bias)
-        earth = None
-        if cfg.earth_rate_enu is not None or cfg.local_gravity is not None:
-            earth = dict(w_ie=None if cfg.earth_rate_enu is None else np.asarray(cfg.earth_rate_enu),
-                         g=np.array([0., 0., -(9.81 if cfg.local_gravity is None else cfg.local_gravity)]))
         return cls(R, v, p, P, NoiseParams.from_spec(imu_spec, dt=truth.dt), kind=cfg.filter,
             model=model, delay=delay, **options, motion_cfg=cfg, imu_spec=imu_spec, dt=truth.dt,
             lever_arm=gnss_spec.lever_arm, gate=cfg.gnss_gate,
             max_consecutive_rejects=cfg.max_consecutive_rejects,
-            robust_gnss_delta=cfg.robust_gnss_delta, earth=earth)
+            robust_gnss_delta=cfg.robust_gnss_delta, earth=cfg.earth_model())
 
     def push_imu(self, t, acc, gyro):
         t = float(t)
@@ -139,6 +135,8 @@ class LearnedStreamingNavigator(StreamingNavigator):
         # Current-epoch insertion is too late: its pseudo decision was emitted.
         if self.t is not None and t <= self.t+_EPS:
             raise ValueError('GNSS must arrive before its epoch is processed; increase delay')
+        if self.t is None and self._pending and t < self._pending[0][0] - _EPS:
+            raise ValueError("GNSS precedes first IMU epoch")
         if any(abs(float(t)-g[0]) <= _EPS for g in self._gnss):
             raise ValueError("duplicate GNSS epoch")
         if len(self._gnss) >= self.max_buffer:

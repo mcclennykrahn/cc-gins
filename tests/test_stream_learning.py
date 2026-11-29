@@ -315,3 +315,30 @@ def test_startup_gnss_reference_and_calibration_are_independent_of_clock_origin(
     np.testing.assert_allclose(nav.get_state().position, shifted.p_est[-1], rtol=0, atol=1e-10)
     assert not any(row['eligible'] for row in nav.decisions + nav.gnss_decisions)
     assert not any(row['eligible'] for row in shifted.extra['gnss_aci'])
+
+
+def test_delayed_stream_rejects_gnss_before_pending_first_imu():
+    sc = make_scenario(710, duration=1.)
+    cfg = Config(pseudo='learned_vel')
+    nav = LearnedStreamingNavigator.from_truth(
+        sc.truth, sc.imu_spec, sc.gnss_spec, cfg, model=model(), delay=.05)
+    t = 100.
+    nav.push_imu(t, sc.imu.accel[0], sc.imu.gyro[0])
+    with pytest.raises(ValueError, match="GNSS precedes first IMU epoch"):
+        nav.push_gnss(t - 1., sc.gnss.pos[0], sc.gnss.sigma**2, arrival_time=t)
+    nav.push_gnss(t, sc.gnss.pos[0], sc.gnss.sigma**2, arrival_time=t)
+    nav.flush()
+    assert nav.get_state().t == t
+    assert len(nav.gnss_decisions) == 1
+
+
+@pytest.mark.parametrize("options, message", [
+    ({"local_gravity": 0.}, "local gravity"),
+    ({"earth_rate_enu": [0., np.nan, 0.]}, "Earth rate"),
+])
+def test_learned_stream_validates_earth_configuration(options, message):
+    sc = make_scenario(710, duration=1.)
+    cfg = Config(pseudo='learned_vel', **options)
+    with pytest.raises(ValueError, match=message):
+        LearnedStreamingNavigator.from_truth(
+            sc.truth, sc.imu_spec, sc.gnss_spec, cfg, model=model())
