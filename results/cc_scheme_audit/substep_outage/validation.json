@@ -1,0 +1,11 @@
+{
+  "budgets_equal": true,
+  "traces_equal": {
+    "900": true,
+    "132001": true,
+    "132002": true
+  },
+  "pytest": "439 passed in 225.87s (0:03:45)",
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

@@ -55,7 +55,7 @@ def budget(t, error, outages, t_start=30., *, scenario_end=None):
     return rows
 
 
-def contained_steps(truth, start, duration, *, truncate_end=False):
+def contained_steps(truth, start, duration, *, truncate_end=False, allow_empty=False):
     """Indices bounding complete IMU steps contained in a requested interval."""
     end = start + duration
     if duration <= 0 or not np.isfinite([start, end]).all():
@@ -72,24 +72,27 @@ def contained_steps(truth, start, duration, *, truncate_end=False):
     if not at_or_after(end, truth.t[last]):
         last -= 1
     if last <= first:
-        if truncated:
+        if truncated or allow_empty:
             return None
         raise ValueError("pure INS outage contains no complete IMU step")
     return first, last
 
 
-def pure_ins_budget(truth, imu, outages, *, earth=None, truncate_end=False):
+def pure_ins_budget(truth, imu, outages, *, earth=None, truncate_end=False,
+                    allow_empty=False):
     """Propagate complete steps inside requested outages; report actual grid bounds.
 
     Narrow off-grid bounds rather than inventing fractional IMU samples.
     With truncate_end, mark outages extending beyond the final truth epoch.
+    With allow_empty, record zero steps when no complete interval is available.
     This is an exact-truth-initialized diagnostic, never an online result.
     """
     if earth is None:
         earth = {'w_ie': None, 'g': G_NAV}
     rows = []
     for start, duration in outages:
-        bounds = contained_steps(truth, start, duration, truncate_end=truncate_end)
+        bounds = contained_steps(truth, start, duration, truncate_end=truncate_end,
+                                 allow_empty=allow_empty)
         row = dict(start=start, duration=duration)
         if not at_or_after(truth.t[-1], start + duration):
             row['right_censored'] = True
@@ -140,7 +143,8 @@ def main():
                               if gmask.any() else None))
         row['pure_ins_truth_initialized'] = pure_ins_budget(truth, imu, gs.outages,
                                                            earth=cfg.earth_model(),
-                                                           truncate_end=True)
+                                                           truncate_end=True,
+                                                           allow_empty=True)
         row['bins'] = []
         for s in np.arange(t_start, truth.t[-1], 10.):
             m = in_window(log.t, s, min(s + 10., truth.t[-1]))

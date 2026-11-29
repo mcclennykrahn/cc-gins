@@ -1,0 +1,100 @@
+{
+  "rows": [
+    {
+      "seed": 900,
+      "start": 30,
+      "end": 60,
+      "mean_speed": 16.93047472686874,
+      "gyro_true_to_nominal_variance": 1.284269328576025,
+      "accel_true_to_nominal_variance": 1.915989806845878
+    },
+    {
+      "seed": 900,
+      "start": 60,
+      "end": 90,
+      "mean_speed": 10.13139364065889,
+      "gyro_true_to_nominal_variance": 0.9090597328471299,
+      "accel_true_to_nominal_variance": 0.7924565590979057
+    },
+    {
+      "seed": 900,
+      "start": 90,
+      "end": 120,
+      "mean_speed": 6.883236558555963,
+      "gyro_true_to_nominal_variance": 0.746674107182654,
+      "accel_true_to_nominal_variance": 0.3958939258732581
+    },
+    {
+      "seed": 900,
+      "start": 120,
+      "end": 180,
+      "mean_speed": 8.954236362475886,
+      "gyro_true_to_nominal_variance": 0.8444801640632643,
+      "accel_true_to_nominal_variance": 0.6011113400212327
+    },
+    {
+      "seed": 132001,
+      "start": 30,
+      "end": 60,
+      "mean_speed": 8.175249971144554,
+      "gyro_true_to_nominal_variance": 0.8063430066903454,
+      "accel_true_to_nominal_variance": 0.5127127326590422
+    },
+    {
+      "seed": 132001,
+      "start": 60,
+      "end": 90,
+      "mean_speed": 10.00207184561174,
+      "gyro_true_to_nominal_variance": 0.8949196738388359,
+      "accel_true_to_nominal_variance": 0.7128716805715555
+    },
+    {
+      "seed": 132001,
+      "start": 90,
+      "end": 120,
+      "mean_speed": 5.840370985512669,
+      "gyro_true_to_nominal_variance": 0.6966281305132823,
+      "accel_true_to_nominal_variance": 0.2859462421023027
+    },
+    {
+      "seed": 132001,
+      "start": 120,
+      "end": 180,
+      "mean_speed": 10.336095781012164,
+      "gyro_true_to_nominal_variance": 0.9323795883548887,
+      "accel_true_to_nominal_variance": 0.9262251599799568
+    },
+    {
+      "seed": 132002,
+      "start": 30,
+      "end": 60,
+      "mean_speed": 7.441224763787922,
+      "gyro_true_to_nominal_variance": 0.7755318420486962,
+      "accel_true_to_nominal_variance": 0.472015553134923
+    },
+    {
+      "seed": 132002,
+      "start": 60,
+      "end": 90,
+      "mean_speed": 12.602179040632109,
+      "gyro_true_to_nominal_variance": 1.0333192110178029,
+      "accel_true_to_nominal_variance": 1.1002382299041198
+    },
+    {
+      "seed": 132002,
+      "start": 90,
+      "end": 120,
+      "mean_speed": 10.40371900316872,
+      "gyro_true_to_nominal_variance": 0.9185040104810976,
+      "accel_true_to_nominal_variance": 0.7910407466751275
+    },
+    {
+      "seed": 132002,
+      "start": 120,
+      "end": 180,
+      "mean_speed": 13.93028442496774,
+      "gyro_true_to_nominal_variance": 1.1191125707533838,
+      "accel_true_to_nominal_variance": 1.4236210216842446
+    }
+  ]
+}

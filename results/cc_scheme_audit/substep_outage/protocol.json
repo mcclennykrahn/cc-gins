@@ -1,0 +1,15 @@
+{
+  "candidate_id": "scheme_substep_outage",
+  "new_work": true,
+  "config": "configs/example_sim.yaml",
+  "seeds": [
+    900,
+    132001,
+    132002
+  ],
+  "duration": 180,
+  "t_start": 30,
+  "before": "570e54a015869e184b33c1790070875435e67b67",
+  "scope": "Audit CLI no-complete-step outage fix; online filter unchanged",
+  "audit_complete": false
+}
