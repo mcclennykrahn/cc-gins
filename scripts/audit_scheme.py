@@ -8,6 +8,7 @@ from ccgins.pipeline import run
 from ccgins.filters import mechanize
 from ccgins.sim import G_NAV
 from ccgins.timing import at_or_after, in_window
+from scripts.audit_drift_prior import endpoint_prior
 
 
 def segment_masks(t, outages, t_start=30., *, scenario_end=None):
@@ -147,6 +148,11 @@ def main():
                                                            earth=cfg.earth_model(),
                                                            truncate_end=True,
                                                            allow_empty=True)
+        row['flat_unaided_endpoint_priors'] = [
+            dict(start=ins['start'], at_mean_speed=endpoint_prior(
+                spec, ins['propagated_duration'], truth.dt, ins['mean_speed']),
+                at_20mps=endpoint_prior(spec, ins['propagated_duration'], truth.dt, 20.))
+            for ins in row['pure_ins_truth_initialized'] if ins['n_steps'] > 0]
         total = np.sum(error[at_or_after(log.t, t_start), :2]**2)
         row['bins'] = []
         for s in np.arange(t_start, truth.t[-1], 10.):

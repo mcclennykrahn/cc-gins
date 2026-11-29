@@ -1,0 +1,17 @@
+[
+  {
+    "seed": 900,
+    "all_existing_budget_fields_identical": true,
+    "errors_sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+  },
+  {
+    "seed": 138001,
+    "all_existing_budget_fields_identical": true,
+    "errors_sha256": "5152e7ef8d473eb93de280777835957326f20903410f1b8a55bf49621fa3c3ae"
+  },
+  {
+    "seed": 138002,
+    "all_existing_budget_fields_identical": true,
+    "errors_sha256": "4d7c387203f2a5aa8fea2320e5357bda7c98deb49be9ff45797851c24333907f"
+  }
+]
