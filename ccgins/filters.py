@@ -110,7 +110,7 @@ class NavFilter:
             return UpdateInfo(nis, False, len(r))
         K = self.P @ H.T @ Sinv
         dx = K @ r
-        IKH = np.eye(15) - K @ H
+        IKH = np.eye(self.P.shape[0]) - K @ H
         posterior = IKH @ self.P @ IKH.T + K @ Rm @ K.T
         reset = self._reset_jacobian(dx)
         self.P = reset @ posterior @ reset.T
