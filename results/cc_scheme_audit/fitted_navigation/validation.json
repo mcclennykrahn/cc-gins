@@ -1,0 +1,68 @@
+{
+  "production_changed": false,
+  "before_after": [
+    {
+      "path": "budget.json",
+      "identical": true,
+      "sha256": "cdae24d84981b5dc63f33023541c404e2b5a9e05f59992cb05e44993d4c67ce1"
+    },
+    {
+      "path": "errors_172001.csv",
+      "identical": true,
+      "sha256": "08881d4a1d5ac42a21d2c056e9d552a0420d57abafee25ab578d220f31543f3b"
+    },
+    {
+      "path": "errors_172002.csv",
+      "identical": true,
+      "sha256": "23dca716decee395a9f0bbe30e570abc6ba42059d8a965d80e7dea53fe2b81b6"
+    },
+    {
+      "path": "errors_900.csv",
+      "identical": true,
+      "sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+    }
+  ],
+  "fitted_pairs": [
+    {
+      "seed": 172101,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172102,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172103,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172104,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172105,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172106,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172107,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    },
+    {
+      "seed": 172108,
+      "same_epochs": true,
+      "trace_rescore_exact": true
+    }
+  ],
+  "no_seed_overlap": true
+}
