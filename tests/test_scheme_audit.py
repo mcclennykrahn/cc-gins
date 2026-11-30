@@ -413,3 +413,34 @@ def test_real_drive_outage_rows_retain_both_gaps_and_exclude_recovery():
     summary = summarize(log, outages, t_start=0.)
     assert per_outage_values(summary, outages, 'max') == [[2., 3.], [2., 5.]]
     assert per_outage_values(summary, outages, 'end') == [[2., 2.], [2., 5.]]
+
+
+@pytest.mark.parametrize('kind', ['nan_error', 'inf_time', 'duplicate', 'reverse', 'shape', 'nan_start'])
+@pytest.mark.parametrize('scorer', ['budget', 'bins'])
+def test_audit_rejects_corrupt_scoring_history(kind, scorer):
+    from scripts.audit_scheme import budget, time_bins
+    t, e, start = np.array([30., 31., 32.]), np.zeros((3, 3)), 30.
+    if kind == 'nan_error':
+        e[1, 0] = np.nan
+    elif kind == 'inf_time':
+        t[1] = np.inf
+    elif kind == 'duplicate':
+        t[1] = t[0]
+    elif kind == 'reverse':
+        t = t[::-1]
+    elif kind == 'shape':
+        e = e[:, :2]
+    else:
+        start = np.nan
+    with pytest.raises(ValueError, match='finite aligned'):
+        if scorer == 'budget':
+            budget(t, e, [], start)
+        else:
+            time_bins(t, e, start, 32.)
+
+
+def test_audit_valid_scoring_history_preserves_analytic_rms():
+    from scripts.audit_scheme import budget, time_bins
+    t, e = [30., 31., 32.], [[3., 4., 2.]] * 3
+    assert budget(t, e, [], 30.)['overall']['rmse_h'] == 5.
+    assert time_bins(t, e, 30., 32.)[0]['rmse_v'] == 2.

@@ -44,9 +44,21 @@ def segment_masks(t, outages, t_start=30., *, scenario_end=None):
     return masks
 
 
-def budget(t, error, outages, t_start=30., *, scenario_end=None):
+def _scoring_inputs(t, error, t_start):
+    """Reject corrupt histories rather than serializing undefined RMS evidence."""
+    t, error = np.asarray(t, dtype=float), np.asarray(error, dtype=float)
+    if (t.ndim != 1 or error.shape != (len(t), 3)
+            or not np.isfinite(t).all() or not np.isfinite(error).all()
+            or not np.isfinite(t_start) or t_start < 0
+            or np.any(np.diff(t) <= 0)):
+        raise ValueError('finite aligned Nx3 errors and strictly increasing times required')
     if not len(t) or not at_or_after(t, t_start).any():
         raise ValueError('no epochs in scoring window')
+    return t, error
+
+
+def budget(t, error, outages, t_start=30., *, scenario_end=None):
+    t, error = _scoring_inputs(t, error, t_start)
     masks = segment_masks(t, outages, t_start, scenario_end=scenario_end)
     total = np.sum(error[masks['overall'], :2]**2)
     rows = {}
@@ -80,6 +92,7 @@ def gnss_reference_budget(truth, gnss, gs, t_start):
 
 def time_bins(t, error, t_start, scenario_end):
     """Partition scored epochs into half-open intervals and a terminal sample."""
+    t, error = _scoring_inputs(t, error, t_start)
     selected = at_or_after(t, t_start)
     total = np.sum(error[selected, :2]**2)
     boundaries = np.r_[np.arange(t_start, scenario_end, 10.), scenario_end]
