@@ -1,0 +1,9 @@
+{
+  "focused": "109 passed in 2.35s",
+  "regression": "650 passed in 95.12s (0:01:35)",
+  "regression_exit_code": 0,
+  "independent_code_review": "PASS",
+  "independent_evidence_review": "PASS",
+  "navigation_changed": false,
+  "accuracy_promoted": false
+}

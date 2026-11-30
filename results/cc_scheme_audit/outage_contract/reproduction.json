@@ -1,0 +1,52 @@
+[
+  {
+    "start": "-1.0",
+    "duration": "2.0",
+    "accepted": true,
+    "output": {
+      "rmse_h": 1.4142135623730951,
+      "rmse_3d": 1.7320508075688772,
+      "runtime_us": 0.0,
+      "anees_pos": 1.0,
+      "coverage95_h": 1.0,
+      "max_err_outage_2s": 1.4142135623730951,
+      "end_err_outage_2s": 1.4142135623730951,
+      "coverage95_h_outage": 1.0,
+      "anees_pos_outage": 1.0
+    }
+  },
+  {
+    "start": "1.0",
+    "duration": "0.0",
+    "accepted": true,
+    "output": {
+      "rmse_h": 1.4142135623730951,
+      "rmse_3d": 1.7320508075688772,
+      "runtime_us": 0.0,
+      "anees_pos": 1.0,
+      "coverage95_h": 1.0,
+      "max_err_outage_0s": null,
+      "end_err_outage_0s": null
+    }
+  },
+  {
+    "start": "2.0",
+    "duration": "-1.0",
+    "accepted": true,
+    "output": {
+      "rmse_h": 1.4142135623730951,
+      "rmse_3d": 1.7320508075688772,
+      "runtime_us": 0.0,
+      "anees_pos": 1.0,
+      "coverage95_h": 1.0,
+      "max_err_outage_-1s": null,
+      "end_err_outage_-1s": null
+    }
+  },
+  {
+    "start": "1.0",
+    "duration": "inf",
+    "accepted": false,
+    "error": "cannot convert float infinity to integer"
+  }
+]

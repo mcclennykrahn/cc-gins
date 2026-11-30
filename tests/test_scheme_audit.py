@@ -513,6 +513,30 @@ def test_summary_materializes_one_shot_outages_before_repeated_traversals():
     assert summarize(log, iter(outages), t_start=2.) == expected
 
 
+@pytest.mark.parametrize('start,duration', [
+    (-1., 2.), (1., 0.), (2., -1.), (np.nan, 1.),
+    (np.inf, 1.), (1., np.nan), (1., np.inf),
+    (1., -np.inf), (1e308, 1e308), (1e20, 1.),
+])
+def test_summary_rejects_invalid_outages_even_outside_scored_epochs(start, duration):
+    # The simulator and audit must not disagree with production scoring about
+    # which windows exist, even for one-shot iterables and pre-score windows.
+    with pytest.raises(ValueError, match='outage'):
+        summarize(_summary_log([0., 1., 2.]), iter([(start, duration)]), t_start=2.)
+
+
+def test_summary_fractional_overlapping_and_extended_outages_keep_half_open_union():
+    log = _summary_log([0., .5, 1., 1.5, 2.])
+    # Union [.5, 1.5) U [1., 11.) includes every epoch except zero.
+    result = summarize(log, iter([(.5, 1.), (1., 10.), (20., 1.)]), t_start=0.)
+    assert result['max_err_outage_1s_start_0.5s'] == 2.
+    assert result['end_err_outage_1s_start_0.5s'] == 2.
+    assert result['max_err_outage_1s_start_20s'] is None
+    assert result['end_err_outage_10s'] == 3.
+    expected_nees = np.mean(np.square([1.5, 2., 2.5, 3.])) / 3.
+    assert result['anees_pos_outage'] == pytest.approx(expected_nees)
+
+
 @pytest.mark.parametrize('bad', [
     np.diag([-1., 1., 1.]), np.diag([0., 1., 1.]),
     np.array([[1., .5, 0.], [0., 1., 0.], [0., 0., 1.]]),

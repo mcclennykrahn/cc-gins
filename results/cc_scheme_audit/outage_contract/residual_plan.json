@@ -1,0 +1,23 @@
+{
+  "audit_complete": false,
+  "concrete_blocker": null,
+  "status": "MID_AUDIT",
+  "remaining": [
+    {
+      "work": "Causal operational startup and refusal",
+      "acceptance": "No truth-fed initialization; count unavailable intervals, low excitation, reverse motion; held-out joint state covariance"
+    },
+    {
+      "work": "Joint uncertainty validation",
+      "acceptance": "Frozen independent split for colored GNSS, slip and bias; score navigation plus joint covariance"
+    },
+    {
+      "work": "Independent matched-speed field outage tails",
+      "acceptance": "Independent initialization/sensor/trajectory draws and measured 20m/s field runs; report refusal and tails"
+    },
+    {
+      "work": "DETECTION",
+      "acceptance": "Existing unchanged gate must pass independently before confirmed_v08 can change"
+    }
+  ]
+}

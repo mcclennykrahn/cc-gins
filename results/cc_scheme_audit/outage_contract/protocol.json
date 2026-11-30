@@ -1,0 +1,27 @@
+{
+  "candidate_id": "scheme_outage_contract_1796050386149304177",
+  "new_work": true,
+  "parent": "d616ec38e515b1fd43c99acf852c1ca2f21472b9",
+  "config": "configs/example_sim.yaml",
+  "config_sha256": "ed7962763844b552bcc3205cbacb671fb97319424960c9d56b44a703dc9c03da",
+  "seeds": [
+    900,
+    179001,
+    179002
+  ],
+  "duration_s": 180,
+  "scoring_t_start_s": 30,
+  "init_seed": 0,
+  "online_filter": "inekf/nhc",
+  "smoother": false,
+  "measurement_started_before_edits": true,
+  "commands": [
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/ccgins-accuracy-venv/bin/python -m scripts.audit_scheme --seeds 900 179001 179002 --out <before-or-after>",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/ccgins-accuracy-venv/bin/python -m results.cc_scheme_audit.outage_contract.verify --evidence <root>",
+    "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 /tmp/ccgins-accuracy-venv/bin/python -m pytest -q"
+  ],
+  "concrete_blocker": null,
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "detection": "FAIL"
+}

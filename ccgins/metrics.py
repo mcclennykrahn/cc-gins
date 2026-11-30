@@ -5,7 +5,7 @@ from collections import Counter
 
 import numpy as np
 
-from .timing import at_or_after, in_window
+from .timing import at_or_after, in_window, outage_end
 
 CHI2_2_95 = 5.991464547107979
 
@@ -61,6 +61,9 @@ def summarize(log, outages, t_start: float = 60.0) -> dict:
         raise ValueError("positive definite position covariance required for scoring") from exc
     # Label construction and window scoring both traverse this collection.
     outages = list(outages)
+    # Match simulator/audit semantics before labels can truncate durations or
+    # invalid windows can silently disappear from the outage union.
+    ends = [outage_end(start, duration) for start, duration in outages]
     e = estimated - truth
     eh = np.linalg.norm(e[:, :2], axis=1)
     out = {
@@ -76,8 +79,8 @@ def summarize(log, outages, t_start: float = 60.0) -> dict:
     out["coverage95_h"] = float(np.mean(nees_h[m] <= CHI2_2_95))
     in_out = np.zeros_like(m)
     suffixes = unique_outage_labels([outage_suffix(s, d, outages) for s, d in outages])
-    for (s, d), suffix in zip(outages, suffixes):
-        w = m & in_window(t, s, s + d)
+    for (s, d), end, suffix in zip(outages, ends, suffixes):
+        w = m & in_window(t, s, end)
         in_out |= w
         out[f"max_err_outage_{suffix}"] = float(eh[w].max()) if w.any() else None
         out[f"end_err_outage_{suffix}"] = float(eh[w][-1]) if w.any() else None

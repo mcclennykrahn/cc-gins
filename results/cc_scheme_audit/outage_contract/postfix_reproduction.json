@@ -1,0 +1,26 @@
+[
+  {
+    "start": "-1.0",
+    "duration": "2.0",
+    "accepted": false,
+    "error": "outage requires finite boundaries with 0 <= start < end"
+  },
+  {
+    "start": "1.0",
+    "duration": "0.0",
+    "accepted": false,
+    "error": "outage requires finite boundaries with 0 <= start < end"
+  },
+  {
+    "start": "2.0",
+    "duration": "-1.0",
+    "accepted": false,
+    "error": "outage requires finite boundaries with 0 <= start < end"
+  },
+  {
+    "start": "1.0",
+    "duration": "inf",
+    "accepted": false,
+    "error": "outage requires finite boundaries with 0 <= start < end"
+  }
+]

@@ -1,0 +1,130 @@
+{
+  "parent": "d616ec38e515b1fd43c99acf852c1ca2f21472b9",
+  "identical_budgets": true,
+  "identical_error_histories": true,
+  "history_sha256": {
+    "900": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "179001": "e871db119b1415355ee7f70bbf947fea793de1080dacf765972f3702a817d0ee",
+    "179002": "ce91e47d9a2de32442ff7b6321d517ed6fff489cd3ae34b8a9cf76d88b0ad98a"
+  },
+  "identical_navigation_metrics": true,
+  "identical_production_metrics_except_runtime": true,
+  "consistency_matches_within_tolerance": true,
+  "consistency_tolerance": {
+    "rtol": 1e-10,
+    "atol": 1e-12
+  },
+  "rows": [
+    {
+      "seed": 900,
+      "production_before": {
+        "rmse_h": 7.019109904491505,
+        "rmse_3d": 7.060410828733933,
+        "runtime_us": 67.57708188848079,
+        "anees_pos": 2.189171014970332,
+        "coverage95_h": 0.8287808127914723,
+        "max_err_outage_30s": 2.5188317150008506,
+        "end_err_outage_30s": 1.7129843079112772,
+        "max_err_outage_60s": 27.68418553540943,
+        "end_err_outage_60s": 27.68418553540943,
+        "coverage95_h_outage": 1.0,
+        "anees_pos_outage": 1.777880936388976
+      },
+      "production_after": {
+        "rmse_h": 7.019109904491505,
+        "rmse_3d": 7.060410828733933,
+        "runtime_us": 67.57708188848079,
+        "anees_pos": 2.189171014970332,
+        "coverage95_h": 0.8287808127914723,
+        "max_err_outage_30s": 2.5188317150008506,
+        "end_err_outage_30s": 1.7129843079112772,
+        "max_err_outage_60s": 27.68418553540943,
+        "end_err_outage_60s": 27.68418553540943,
+        "coverage95_h_outage": 1.0,
+        "anees_pos_outage": 1.777880936388976
+      },
+      "consistency_absolute_differences": {
+        "anees_pos": 0.0,
+        "coverage95_h": 0.0,
+        "coverage95_h_outage": 0.0,
+        "anees_pos_outage": 0.0
+      },
+      "minimum_covariance_eigenvalue": 0.060889430182786544,
+      "maximum_covariance_asymmetry": 2.842170943040401e-14
+    },
+    {
+      "seed": 179001,
+      "production_before": {
+        "rmse_h": 1.710286345740387,
+        "rmse_3d": 1.7926824314542806,
+        "runtime_us": 66.56535566677728,
+        "anees_pos": 0.9824601374119067,
+        "coverage95_h": 0.8980679546968687,
+        "max_err_outage_30s": 4.1984625019493835,
+        "end_err_outage_30s": 3.882868022019529,
+        "max_err_outage_60s": 3.2149317709043186,
+        "end_err_outage_60s": 2.2717065625697455,
+        "coverage95_h_outage": 1.0,
+        "anees_pos_outage": 0.5415917854492324
+      },
+      "production_after": {
+        "rmse_h": 1.710286345740387,
+        "rmse_3d": 1.7926824314542806,
+        "runtime_us": 66.56535566677728,
+        "anees_pos": 0.9824601374119067,
+        "coverage95_h": 0.8980679546968687,
+        "max_err_outage_30s": 4.1984625019493835,
+        "end_err_outage_30s": 3.882868022019529,
+        "max_err_outage_60s": 3.2149317709043186,
+        "end_err_outage_60s": 2.2717065625697455,
+        "coverage95_h_outage": 1.0,
+        "anees_pos_outage": 0.5415917854492324
+      },
+      "consistency_absolute_differences": {
+        "anees_pos": 0.0,
+        "coverage95_h": 0.0,
+        "coverage95_h_outage": 0.0,
+        "anees_pos_outage": 0.0
+      },
+      "minimum_covariance_eigenvalue": 0.04974031885256619,
+      "maximum_covariance_asymmetry": 7.105427357601002e-15
+    },
+    {
+      "seed": 179002,
+      "production_before": {
+        "rmse_h": 2.187975938678174,
+        "rmse_3d": 2.550068611139897,
+        "runtime_us": 67.33395350036315,
+        "anees_pos": 2.0579393245705098,
+        "coverage95_h": 0.90473017988008,
+        "max_err_outage_30s": 2.3657416105509674,
+        "end_err_outage_30s": 2.253203497375331,
+        "max_err_outage_60s": 6.705264781664792,
+        "end_err_outage_60s": 4.363262472884876,
+        "coverage95_h_outage": 0.9222222222222223,
+        "anees_pos_outage": 2.4131137126507745
+      },
+      "production_after": {
+        "rmse_h": 2.187975938678174,
+        "rmse_3d": 2.550068611139897,
+        "runtime_us": 67.33395350036315,
+        "anees_pos": 2.0579393245705098,
+        "coverage95_h": 0.90473017988008,
+        "max_err_outage_30s": 2.3657416105509674,
+        "end_err_outage_30s": 2.253203497375331,
+        "max_err_outage_60s": 6.705264781664792,
+        "end_err_outage_60s": 4.363262472884876,
+        "coverage95_h_outage": 0.9222222222222223,
+        "anees_pos_outage": 2.4131137126507745
+      },
+      "consistency_absolute_differences": {
+        "anees_pos": 0.0,
+        "coverage95_h": 0.0,
+        "coverage95_h_outage": 0.0,
+        "anees_pos_outage": 0.0
+      },
+      "minimum_covariance_eigenvalue": 0.11637433751799339,
+      "maximum_covariance_asymmetry": 1.1546319456101628e-14
+    }
+  ]
+}
