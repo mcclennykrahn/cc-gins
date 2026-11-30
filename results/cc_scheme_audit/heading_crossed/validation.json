@@ -1,0 +1,17 @@
+{
+  "candidate_id": "scheme_heading_crossed_1796047067192518125",
+  "pytest": "614 passed in 98.14s (0:01:38)",
+  "focused_pytest": "86 passed in 1.91s",
+  "review": "PASS",
+  "before_after_budgets_exact": true,
+  "before_after_csv_exact": true,
+  "n_cells": 9,
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "detection": "FAIL",
+  "independent_recomputation": "PASS: 9 cells, 7 segments and 16 bins per cell",
+  "reviews": [
+    "/workspace/ccgins-v08/reviews/heading_crossed_1796047067192518125_code.md",
+    "/workspace/ccgins-v08/reviews/heading_crossed_1796047067192518125_evidence.md"
+  ]
+}

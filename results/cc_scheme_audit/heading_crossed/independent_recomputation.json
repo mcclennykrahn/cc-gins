@@ -1,0 +1,62 @@
+{
+  "verdict": "PASS",
+  "checked_cells": [
+    {
+      "seed": 900,
+      "init_seed": 0,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 900,
+      "init_seed": 176101,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 900,
+      "init_seed": 176102,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176001,
+      "init_seed": 0,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176001,
+      "init_seed": 176101,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176001,
+      "init_seed": 176102,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176002,
+      "init_seed": 0,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176002,
+      "init_seed": 176101,
+      "segments": 7,
+      "bins": 16
+    },
+    {
+      "seed": 176002,
+      "init_seed": 176102,
+      "segments": 7,
+      "bins": 16
+    }
+  ],
+  "independent_formula": true,
+  "baseline_after_exact": true,
+  "init0_trace_exact": true
+}

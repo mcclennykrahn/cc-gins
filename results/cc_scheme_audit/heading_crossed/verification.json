@@ -1,0 +1,12 @@
+{
+  "before_after_budgets_exact": true,
+  "before_after_csv_exact": true,
+  "default_init_crossed_matches_baseline": true,
+  "seeds": [
+    900,
+    176001,
+    176002
+  ],
+  "n_crossed_cells": 9,
+  "online_filter_changed": false
+}
