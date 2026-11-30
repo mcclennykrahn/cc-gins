@@ -38,13 +38,25 @@ def consistency(samples):
     """One sample per independent run at the same epoch; preserve correlations."""
     if not samples:
         raise ValueError('require independent samples')
-    errors = np.asarray([s['error'] for s in samples])
-    cov = np.asarray([s['covariance'] for s in samples])
+    errors = np.asarray([s['error'] for s in samples], dtype=float)
+    cov = np.asarray([s['covariance'] for s in samples], dtype=float)
+    if (errors.shape != (len(samples), 15) or cov.shape != (len(samples), 15, 15)
+            or not np.isfinite(errors).all() or not np.isfinite(cov).all()):
+        raise ValueError('finite aligned 15D errors and 15x15 covariances required')
+    if not np.allclose(cov, cov.swapaxes(1, 2), rtol=1e-10, atol=1e-15):
+        raise ValueError('symmetric joint covariance required')
+    # Positive marginal blocks alone do not establish a valid joint covariance.
+    # Reject corrupt evidence rather than reporting negative NEES as coverage.
+    try:
+        np.linalg.cholesky(cov)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError('positive definite joint covariance required') from exc
     result = {}
     for name, block in BLOCKS.items():
         e, P = errors[:, block], cov[:, block, block]
         d, n = e.shape[1], len(e)
-        nees = np.einsum('ni,ni->n', e, np.linalg.solve(P, e[..., None])[..., 0])
+        white = np.linalg.solve(np.linalg.cholesky(P), e[..., None])[..., 0]
+        nees = np.einsum('ni,ni->n', white, white)
         result[name] = dict(n=n, dimension=d, mean_nees_per_dim=float(nees.mean()/d),
             coverage_95=float(np.mean(nees <= chi2.ppf(.95, d))),
             ideal_gaussian_mean_nees_per_dim_95_interval=(chi2.ppf([.025, .975], d*n)/(d*n)).tolist(),
