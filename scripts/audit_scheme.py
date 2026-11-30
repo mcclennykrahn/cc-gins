@@ -64,6 +64,20 @@ def _error_summary(e, total):
                 horizontal_sse_fraction=float(h2.sum()/total) if total else None)
 
 
+def gnss_reference_budget(truth, gnss, gs, t_start):
+    """Score valid antenna observations, preserving the scenario's boundaries.
+
+    Sparse GNSS epochs must not redefine the scenario end or available intervals.
+    Missing fixes provide no GNSS-only outage estimate; never interpolate them.
+    """
+    mask = gnss.valid & at_or_after(gnss.t, t_start)
+    if not mask.any():
+        return None
+    antenna = truth.p[gnss.idx] + np.einsum('nij,j->ni', truth.R[gnss.idx], gs.lever_arm)
+    return budget(gnss.t[mask], (gnss.pos-antenna)[mask], gs.outages, t_start,
+                  scenario_end=truth.t[-1])
+
+
 def time_bins(t, error, t_start, scenario_end):
     """Partition scored epochs into half-open intervals and a terminal sample."""
     selected = at_or_after(t, t_start)
@@ -175,6 +189,7 @@ def pure_ins_budget(truth, imu, outages, *, earth=None, truncate_end=False,
             actual_start=float(truth.t[first]), actual_end=float(truth.t[last]),
             propagated_duration=float(truth.t[last] - truth.t[first]), n_steps=last-first,
             rmse_h=float(np.sqrt(np.mean(np.sum(e[:, :2]**2, axis=1)))),
+            rmse_v=float(np.sqrt(np.mean(e[:, 2]**2))),
             end_h=float(np.linalg.norm(e[-1, :2])), end_v=float(abs(e[-1, 2])),
             mean_speed=float(np.mean(truth.v_body[first:last, 0]))))
     return rows
@@ -198,13 +213,11 @@ def main():
         truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=seed)
         log = run(truth, imu, gnss, spec, gs, cfg)
         error = log.p_est-log.p_true
-        ant = truth.p[gnss.idx] + np.einsum('nij,j->ni', truth.R[gnss.idx], gs.lever_arm)
-        ge = gnss.pos-ant
-        gmask = gnss.valid & at_or_after(gnss.t, t_start)
+        reference = gnss_reference_budget(truth, gnss, gs, t_start)
         row = dict(seed=seed, segments=budget(log.t, error, gs.outages, t_start,
                                              scenario_end=truth.t[-1]),
-                   gnss_only=(budget(gnss.t[gmask], ge[gmask], [], t_start)['overall']
-                              if gmask.any() else None))
+                   gnss_only=(reference['overall'] if reference else None),
+                   gnss_only_segments=reference)
         row['position_consistency'] = consistency_budget(
             log.t, error, log.P_pos, gs.outages, t_start, scenario_end=truth.t[-1])
         row['pure_ins_truth_initialized'] = pure_ins_budget(truth, imu, gs.outages,

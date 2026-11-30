@@ -1,0 +1,20 @@
+[
+  {
+    "seed": 900,
+    "legacy_budget_equal": true,
+    "trace_bytes_equal": true,
+    "sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+  },
+  {
+    "seed": 166001,
+    "legacy_budget_equal": true,
+    "trace_bytes_equal": true,
+    "sha256": "925955aff71163c6e7b3605512a22d9b6f0451d6cac5dc7088857fe4f530e203"
+  },
+  {
+    "seed": 166002,
+    "legacy_budget_equal": true,
+    "trace_bytes_equal": true,
+    "sha256": "97dfb6e94a9ef0c616a2c7e4aac9b6a4bf13b79244d1cb0a131338ede061ac47"
+  }
+]
