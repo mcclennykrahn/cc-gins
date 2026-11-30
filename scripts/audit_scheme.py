@@ -93,6 +93,34 @@ def _error_summary(e, total):
                 horizontal_sse_fraction=float(h2.sum()/total) if total else None)
 
 
+def heading_budget(t, error, rotations, outages, t_start=30., *, scenario_end=None):
+    """Diagnostic only: project horizontal position error onto true body heading.
+
+    Truth is used only after filtering. Heading is the horizontal projection of
+    body x; this is neither a velocity direction nor an added observation.
+    """
+    t, error = _scoring_inputs(t, error, t_start)
+    rotations = np.asarray(rotations, dtype=float)
+    if (rotations.shape != (len(t), 3, 3) or not np.isfinite(rotations).all()
+            or not np.allclose(rotations.swapaxes(1, 2) @ rotations, np.eye(3),
+                               atol=1e-8, rtol=0)
+            or not np.allclose(np.linalg.det(rotations), 1., atol=1e-8, rtol=0)):
+        raise ValueError('aligned body-to-navigation rotation matrices required')
+    forward = rotations[:, :2, 0]
+    norm = np.linalg.norm(forward, axis=1)
+    if np.any(norm < 1e-8):
+        raise ValueError('horizontal body heading is undefined')
+    forward = forward / norm[:, None]
+    left = np.column_stack([-forward[:, 1], forward[:, 0]])
+    along = np.sum(error[:, :2] * forward, axis=1)
+    across = np.sum(error[:, :2] * left, axis=1)
+    masks = segment_masks(t, outages, t_start, scenario_end=scenario_end)
+    return {name: dict(n=int(mask.sum()),
+                      rmse_along=float(np.sqrt(np.mean(along[mask]**2))),
+                      rmse_across=float(np.sqrt(np.mean(across[mask]**2))))
+            for name, mask in masks.items() if mask.any()}
+
+
 def gnss_reference_budget(truth, gnss, gs, t_start):
     """Score valid antenna observations, preserving the scenario's boundaries.
 
@@ -244,6 +272,10 @@ def main():
         truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=seed)
         log = run(truth, imu, gnss, spec, gs, cfg)
         error = log.p_est-log.p_true
+        truth_idx = np.searchsorted(truth.t, log.t)
+        if (np.any(truth_idx >= len(truth.t))
+                or not np.array_equal(truth.t[truth_idx], log.t)):
+            raise ValueError('heading diagnostic requires exact logged truth epochs')
         reference = gnss_reference_budget(truth, gnss, gs, t_start)
         row = dict(seed=seed, segments=budget(log.t, error, gs.outages, t_start,
                                              scenario_end=truth.t[-1]),
@@ -251,6 +283,9 @@ def main():
                    gnss_only_segments=reference)
         row['position_consistency'] = consistency_budget(
             log.t, error, log.P_pos, gs.outages, t_start, scenario_end=truth.t[-1])
+        row['heading_error'] = heading_budget(
+            log.t, error, truth.R[truth_idx], gs.outages, t_start,
+            scenario_end=truth.t[-1])
         row['pure_ins_truth_initialized'] = pure_ins_budget(truth, imu, gs.outages,
                                                            earth=cfg.earth_model(),
                                                            truncate_end=True,
