@@ -48,6 +48,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
         self.max_buffer, self.callback = max_buffer, callback
         self._pending = deque()
         self._arrival_t = None
+        self._processing_time = None
         self._raw = deque(maxlen=WINDOW)
         self._att = deque(maxlen=WINDOW)
         self._att_b = deque(maxlen=WINDOW)
@@ -108,10 +109,16 @@ class LearnedStreamingNavigator(StreamingNavigator):
         while self._pending and self._pending[0][0] <= t-self.delay+_EPS:
             self._process(*self._pending.popleft())
 
-    def flush(self):
-        """Process the tail after all GNSS within the permitted delay has arrived."""
+    def flush(self, *, honor_delay=False):
+        """Process the tail, optionally simulating each pending epoch's timer.
+
+        Timed callers must supply all fixes before flushing and ensure each
+        arrived by its consuming IMU epoch's deadline.
+        """
         while self._pending:
-            self._process(*self._pending.popleft())
+            sample = self._pending.popleft()
+            processing_time = sample[0] + self.delay if honor_delay else None
+            self._process(*sample, processing_time=processing_time)
 
     def push_odometry(self, *args, **kwargs):
         if len(self._odometry) >= self.max_buffer:
@@ -139,7 +146,8 @@ class LearnedStreamingNavigator(StreamingNavigator):
         self._push_gnss(t, pos, cov)
         self._gnss_arrivals[float(t)] = self._arrival_t if arrival_time is None else float(arrival_time)
 
-    def _process(self, t, acc, gyro):
+    def _process(self, t, acc, gyro, *, processing_time=None):
+        self._processing_time = self._arrival_t if processing_time is None else processing_time
         if self.t is None:
             self.last_reset = t
             self.start_time = t
@@ -153,7 +161,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
                 self._att_b.append(roll_pitch(self.guard.R))
         super().push_imu(t, acc, gyro)
         if self.callback is not None:
-            self.callback(dict(event='imu', epoch=float(t), arrival_time=self._arrival_t,
+            self.callback(dict(event='imu', epoch=float(t), arrival_time=self._processing_time,
                                status='processed', state=self.get_state()))
 
     def _propagate(self, gyro, acc, dt):
@@ -332,7 +340,7 @@ class LearnedStreamingNavigator(StreamingNavigator):
         if self.guard_ref is not None:
             self.guard_ref.observe(self.t, accepted=accepted, q=q, forced=forced,
                                    alarm=bool(was or self.cusum.alarm), recovery=recovered)
-        self._record(self.gnss_decisions, dict(t=float(self.t), arrival_time=self._active_arrival, processed_arrival_time=self._arrival_t, alarm=bool(self.cusum.alarm), status='accepted' if accepted else ('excluded' if not use else 'rejected'), nis=nis, q=q, g=float(self.cusum.g),
+        self._record(self.gnss_decisions, dict(t=float(self.t), arrival_time=self._active_arrival, processed_arrival_time=self._processing_time, alarm=bool(self.cusum.alarm), status='accepted' if accepted else ('excluded' if not use else 'rejected'), nis=nis, q=q, g=float(self.cusum.g),
             recoveries=self.cusum.recoveries, healthy_streak=self.cusum.healthy_streak,
             excluded=not use, accepted=accepted, eligible=bool(eligible), kappa_used=scale,
             guard_ref_healthy=(None if self.guard_ref is None else bool(self.guard_ref.healthy)),

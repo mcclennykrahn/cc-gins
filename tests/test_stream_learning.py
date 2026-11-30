@@ -342,3 +342,55 @@ def test_learned_stream_validates_earth_configuration(options, message):
     with pytest.raises(ValueError, match=message):
         LearnedStreamingNavigator.from_truth(
             sc.truth, sc.imu_spec, sc.gnss_spec, cfg, model=model())
+
+
+def test_replay_tail_respects_delay_and_reports_processing_clock(tmp_path):
+    from ccgins.stream_replay import replay, save_artifact
+
+    sc = make_scenario(720, duration=2.)
+    cfg = Config(pseudo='learned_vel')
+    net = model()
+    path = tmp_path / 'tail.npz'
+    save_artifact(path, sc, cfg, lag=.03, delay=.05)
+    events = []
+    replay(path, net, events.append)
+    terminal = next(e for e in events if e['event'] == 'gnss' and e['t'] == 2.)
+    assert terminal['arrival_time'] == pytest.approx(2.03)
+    assert terminal['processed_arrival_time'] == pytest.approx(2.05)
+    assert events[-1]['arrival_time'] == pytest.approx(2.05)
+
+
+@pytest.mark.parametrize(('epoch', 'arrival', 'late'), [
+    (2., 2.05, False), (2., 2.06, True),
+    (1.975, 2.03, False), (1.975, 2.04, True),
+])
+def test_replay_tail_delay_is_relative_to_consuming_epoch(tmp_path, epoch, arrival, late):
+    from ccgins.stream_replay import replay, save_artifact
+
+    sc = make_scenario(720, duration=2.)
+    path = tmp_path / 'tail.npz'
+    save_artifact(path, sc, Config(pseudo='learned_vel'), lag=.03, delay=.05)
+    with np.load(path) as archive:
+        payload = dict(archive)
+    payload['gnss_t'][-1] = epoch
+    payload['arrival'][-1] = arrival
+    np.savez_compressed(path, **payload)
+    if late:
+        with pytest.raises(ValueError, match='tail.*delay'):
+            replay(path, model())
+    else:
+        nav, _ = replay(path, model())
+        fix = nav.gnss_decisions[-1]
+        assert fix['t'] == pytest.approx(epoch)
+        assert fix['processed_arrival_time'] == pytest.approx(arrival)
+
+
+def test_replay_uses_validated_earth_model(tmp_path):
+    from ccgins.stream_replay import replay, save_artifact
+
+    sc = make_scenario(720, duration=1.)
+    path = tmp_path / 'earth.npz'
+    save_artifact(path, sc, Config(pseudo='learned_vel', local_gravity=0.),
+                  lag=.03, delay=.05)
+    with pytest.raises(ValueError, match='local gravity'):
+        replay(path, model())

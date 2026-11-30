@@ -9,6 +9,7 @@ import numpy as np
 
 from .filters import NoiseParams
 from .pipeline import Config, initial_state
+from .stream import _EPS
 from .stream_learning import LearnedStreamingNavigator
 
 
@@ -32,21 +33,28 @@ def replay(path, model, callback=None):
         meta = json.loads(str(a['metadata']))
         if meta['version'] != 1:
             raise ValueError('unsupported replay version')
+        cfg = Config(**meta['config'])
         nav = LearnedStreamingNavigator(a['R'], a['v'], a['p'], a['P'],
-            NoiseParams(**meta['noise']), model=model, motion_cfg=Config(**meta['config']),
+            NoiseParams(**meta['noise']), model=model, motion_cfg=cfg,
             dt=meta['dt'], delay=meta['delay'], lever_arm=a['lever'], callback=callback,
-            kind=meta['config']['filter'], gate=meta['config']['gnss_gate'],
-            max_consecutive_rejects=meta['config']['max_consecutive_rejects'],
-            robust_gnss_delta=meta['config']['robust_gnss_delta'],
-            earth=None if meta['config']['earth_rate_enu'] is None and meta['config']['local_gravity'] is None else
-            dict(w_ie=meta['config']['earth_rate_enu'], g=np.array([0.,0.,-(meta['config']['local_gravity'] or 9.81)])))
+            kind=cfg.filter, gate=cfg.gnss_gate,
+            max_consecutive_rejects=cfg.max_consecutive_rejects,
+            robust_gnss_delta=cfg.robust_gnss_delta, earth=cfg.earth_model())
+        # After the final IMU sample there are no IMU arrivals to advance the
+        # delay watermark. Bound each tail fix by its consuming IMU epoch.
+        tail = a['arrival'] > a['t'][-1] + _EPS
+        consuming = np.searchsorted(a['t'], a['gnss_t'][tail] - _EPS)
+        if np.any(consuming == len(a['t'])):
+            raise ValueError("replay GNSS exceeds final IMU epoch")
+        if np.any(a['arrival'][tail] > a['t'][consuming] + nav.delay + _EPS):
+            raise ValueError("replay tail GNSS exceeds processing delay")
         order = np.argsort(a['arrival'], kind='stable')
         j = 0
         timings = []
         start = time.perf_counter()
         for k, t in enumerate(a['t']):
             before = time.perf_counter()
-            while j < len(order) and a['arrival'][order[j]] <= t+1e-9:
+            while j < len(order) and a['arrival'][order[j]] <= t+_EPS:
                 m = order[j]
                 nav.push_gnss(a['gnss_t'][m], a['pos'][m], a['cov'][m], arrival_time=float(a['arrival'][m]))
                 j += 1
@@ -57,7 +65,7 @@ def replay(path, model, callback=None):
             nav.push_gnss(a['gnss_t'][m], a['pos'][m], a['cov'][m], arrival_time=float(a['arrival'][m]))
             j += 1
         before = time.perf_counter()
-        nav.flush()
+        nav.flush(honor_delay=True)
         tail = time.perf_counter()-before
         elapsed = time.perf_counter()-start
         if nav._gnss:
