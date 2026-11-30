@@ -1,0 +1,10 @@
+{
+  "audit_complete": false,
+  "concrete_blocker": null,
+  "remaining": [
+    "Operational sensor-only startup and joint calibration",
+    "Bias/heading and rejected-fix attribution on straight controls",
+    "Independent matched-speed field tails",
+    "DETECTION remains FAIL"
+  ]
+}

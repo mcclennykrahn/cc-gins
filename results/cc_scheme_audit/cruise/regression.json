@@ -1,0 +1,7 @@
+{
+  "summary": "601 passed in 99.37s (0:01:39)",
+  "passed": 601,
+  "exit_code": 0,
+  "independent_code_review": "PASS after initial FAIL fixed",
+  "independent_evidence_review": "PASS after citation correction"
+}
