@@ -35,9 +35,15 @@ def unique_outage_labels(labels):
 
 
 def summarize(log, outages, t_start: float = 60.0) -> dict:
+    if not np.isfinite(t_start) or t_start < 0:
+        raise ValueError("scoring start must be finite and non-negative")
+    m = at_or_after(log.t, t_start)
+    if not m.any():
+        raise ValueError("no epochs in scoring window")
+    # Label construction and window scoring both traverse this collection.
+    outages = list(outages)
     e = log.p_est - log.p_true
     eh = np.linalg.norm(e[:, :2], axis=1)
-    m = at_or_after(log.t, t_start)
     out = {
         "rmse_h": float(np.sqrt(np.mean(eh[m] ** 2))),
         "rmse_3d": float(np.sqrt(np.mean(np.sum(e[m] ** 2, axis=1)))),

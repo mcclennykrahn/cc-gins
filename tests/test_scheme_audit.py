@@ -480,3 +480,34 @@ def test_sparse_reference_can_end_before_scenario_and_outages_can_extend_beyond_
     assert 'terminal_available' not in rows
     bins = time_bins(t, e, 0., 10.)
     assert len(bins) == 1 and bins[0]['n'] == 3
+
+
+def _summary_log(t):
+    t = np.asarray(t, dtype=float)
+    error = np.column_stack([t + 1, np.zeros((len(t), 2))])
+    return SimpleNamespace(t=t, p_est=error, p_true=np.zeros_like(error),
+                           P_pos=np.tile(np.eye(3), (len(t), 1, 1)),
+                           runtime_per_step_us=0.)
+
+
+@pytest.mark.parametrize('start', [-1., np.nan, np.inf, -np.inf, 4.])
+def test_summary_rejects_invalid_or_empty_scoring_window(start):
+    with pytest.raises(ValueError, match='scoring'):
+        summarize(_summary_log([0., 1., 2.]), [], t_start=start)
+
+
+def test_summary_rejects_empty_log_and_keeps_terminal_epoch():
+    with pytest.raises(ValueError, match='no epochs'):
+        summarize(_summary_log([]), [], t_start=0.)
+    result = summarize(_summary_log([0., 1., 2.]), [], t_start=2.)
+    assert result['rmse_h'] == 3.
+    assert result['anees_pos'] == 3.
+
+
+def test_summary_materializes_one_shot_outages_before_repeated_traversals():
+    log = _summary_log(np.arange(10.))
+    outages = [(1., 2.), (6., 2.)]
+    expected = summarize(log, outages, t_start=2.)
+    assert expected['max_err_outage_2s_start_1s'] == 3.
+    assert expected['end_err_outage_2s_start_6s'] == 8.
+    assert summarize(log, iter(outages), t_start=2.) == expected
