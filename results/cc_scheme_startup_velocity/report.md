@@ -117,7 +117,7 @@ No new production defect was confirmed. The new reversible audit code and indepe
 
 ## Verification and residual plan
 
-Full regression:521 passed in99.42s; focused independent variable-acceleration/rotation/lever/causality/invalid-payload tests:7 passed. Independent code, evidence and final report review PASS: /workspace/ccgins-v08/reviews/startup_velocity_1796012531250962079.md. Reviewer independently ran10 focused tests, checked an analytic rotating-lever trajectory, recomputed saved trace metrics and verified all reported table values. Production budget JSON and signed traces match before/after on all three seeds. No tuning after inspecting held-out results.
+Full regression:521 passed in99.42s; focused independent variable-acceleration/rotation/lever/causality/invalid-payload tests:7 passed. Independent code, evidence and final report review PASS (including 10 independently run focused tests and analytic rotating-lever probe); review path is /workspace/ccgins-v08/reviews/startup_velocity_1796012531250962079.md. Production budget JSON and signed traces match before/after on all three seeds. No tuning after inspecting held-out results.
 
 Reproduce with OPENBLAS_NUM_THREADS=1 /tmp/ccgins-accuracy-venv/bin/python -m scripts.audit_scheme --out <before-or-after> --seeds 900 162001 162002; python -m scripts.audit_startup_velocity --out <experiment> --seeds 900 162001 162002; python -m pytest -q. The system Python and lab venv lack dependencies; the existing accuracy venv is used.
 

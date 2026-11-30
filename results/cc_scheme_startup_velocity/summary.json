@@ -2045,5 +2045,7 @@
   "regression": "521 passed in 99.42s",
   "audit_complete": false,
   "detection": "FAIL",
-  "confirmed_v08": false
+  "confirmed_v08": false,
+  "review": "PASS",
+  "review_path": "/workspace/ccgins-v08/reviews/startup_velocity_1796012531250962079.md"
 }
