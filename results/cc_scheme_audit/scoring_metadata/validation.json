@@ -1,0 +1,14 @@
+{
+  "budget_equal": true,
+  "traces_byte_equal": {
+    "900": true,
+    "173001": true,
+    "173002": true
+  },
+  "rescored": {
+    "900": true,
+    "173001": true,
+    "173002": true
+  },
+  "seed900_long_gap_sse_fraction": 0.9846237931811241
+}

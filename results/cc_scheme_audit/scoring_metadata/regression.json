@@ -1,0 +1,12 @@
+{
+  "pytest": "593 passed in 105.76s",
+  "focused_independent": "73 passed in 5.19s",
+  "diff_check": "PASS",
+  "production_changed": false,
+  "parent_commit": "6241595f555c2aafd6f603f460984ed2db0d7d8d",
+  "seeds": [
+    900,
+    173001,
+    173002
+  ]
+}

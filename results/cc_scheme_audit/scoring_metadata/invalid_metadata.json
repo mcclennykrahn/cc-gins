@@ -1,0 +1,72 @@
+{
+  "negative_outage": {
+    "before": {
+      "available": {
+        "n": 3,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 1.0
+      },
+      "overall": {
+        "n": 3,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 1.0
+      },
+      "available_0_1": {
+        "n": 1,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 0.3333333333333333
+      },
+      "available_1_2": {
+        "n": 1,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 0.3333333333333333
+      },
+      "terminal_available": {
+        "n": 1,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 0.3333333333333333
+      }
+    },
+    "after_rejected": "outage requires finite boundaries with 0 <= start < end"
+  },
+  "early_end_bins": {
+    "before": [
+      {
+        "start": 0.0,
+        "end": 1.0,
+        "n": 1,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 0.3333333333333333
+      },
+      {
+        "start": 1.0,
+        "terminal": true,
+        "n": 2,
+        "rmse_h": 1.4142135623730951,
+        "rmse_v": 1.0,
+        "max_h": 1.4142135623730951,
+        "end_h": 1.4142135623730951,
+        "horizontal_sse_fraction": 0.6666666666666666
+      }
+    ],
+    "after_rejected": "scenario end must be finite and cover scoring start and logged epochs"
+  }
+}

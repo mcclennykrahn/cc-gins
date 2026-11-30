@@ -1,0 +1,14 @@
+{
+  "status": "MID_AUDIT",
+  "detection": "FAIL",
+  "confirmed_v08": false,
+  "concrete_blocker": null,
+  "evidence_limit": "Warm-start synthetic evidence does not validate operational startup or matched-speed field outage tails.",
+  "next_steps": [
+    "Freeze deployable sensor-only startup assurance/refusal and maneuver protocol; evaluate bias means and instantaneous lever-corrected velocity on disjoint runs.",
+    "Jointly assess correlated GNSS, motion-model mismatch and nominal-speed process covariance with independent calibration and held-out tests; preserve negative trials.",
+    "Validate outage tails at matched 20m/s using independent trajectory/field data; report drive-level service and uncertainty.",
+    "If RTS is implemented, retain online benchmark and label offline smoothing separately.",
+    "Resolve DETECTION separately; do not change gate."
+  ]
+}

@@ -8,13 +8,30 @@ from ccgins.pipeline import run
 from ccgins.filters import mechanize
 from ccgins.sim import G_NAV
 from ccgins.metrics import CHI2_2_95, unique_outage_labels
-from ccgins.timing import at_or_after, in_window
+from ccgins.timing import at_or_after, in_window, outage_end
 from scripts.audit_drift_prior import endpoint_prior
+
+
+def _scenario_end(t, t_start, scenario_end):
+    """Sparse observations may stop early, but cannot outlive the scenario."""
+    t = np.asarray(t, dtype=float)
+    if (t.ndim != 1 or not len(t) or not np.isfinite(t).all()
+            or t[0] < 0 or np.any(np.diff(t) <= 0)
+            or not np.isfinite(t_start) or t_start < 0):
+        raise ValueError('finite nonnegative ordered epochs and scoring start required')
+    end = float(t[-1]) if scenario_end is None else float(scenario_end)
+    if (not np.isfinite(end) or end < t_start
+            or not at_or_after(end, t[-1])):
+        raise ValueError('scenario end must be finite and cover scoring start and logged epochs')
+    return t, end
 
 
 def segment_masks(t, outages, t_start=30., *, scenario_end=None):
     """Half-open outages, with a separate row for a logged scenario endpoint."""
-    end = float(t[-1]) if scenario_end is None else scenario_end
+    t, end = _scenario_end(t, t_start, scenario_end)
+    outages = list(outages)
+    for start, duration in outages:
+        outage_end(start, duration)
     selected = at_or_after(t, t_start)
     outage = np.zeros(len(t), dtype=bool)
     masks = {}
@@ -93,6 +110,7 @@ def gnss_reference_budget(truth, gnss, gs, t_start):
 def time_bins(t, error, t_start, scenario_end):
     """Partition scored epochs into half-open intervals and a terminal sample."""
     t, error = _scoring_inputs(t, error, t_start)
+    t, scenario_end = _scenario_end(t, t_start, scenario_end)
     selected = at_or_after(t, t_start)
     total = np.sum(error[selected, :2]**2)
     boundaries = np.r_[np.arange(t_start, scenario_end, 10.), scenario_end]

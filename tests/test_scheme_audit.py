@@ -444,3 +444,39 @@ def test_audit_valid_scoring_history_preserves_analytic_rms():
     t, e = [30., 31., 32.], [[3., 4., 2.]] * 3
     assert budget(t, e, [], 30.)['overall']['rmse_h'] == 5.
     assert time_bins(t, e, 30., 32.)[0]['rmse_v'] == 2.
+
+
+@pytest.mark.parametrize('outage', [(1., -1.), (1., 0.), (-1., 2.),
+                                     (np.nan, 1.), (1., np.inf)])
+def test_audit_rejects_invalid_outage_metadata(outage):
+    from scripts.audit_scheme import budget, consistency_budget
+    t = np.arange(3.)
+    e = np.ones((3, 3))
+    covariance = np.tile(np.eye(3), (3, 1, 1))
+    for score in (lambda: budget(t, e, [outage], 0.),
+                  lambda: consistency_budget(t, e, covariance, [outage], 0.)):
+        with pytest.raises(ValueError, match='outage'):
+            score()
+
+
+@pytest.mark.parametrize('end', [np.nan, np.inf, -1., 1.])
+def test_audit_rejects_scenario_end_before_logged_history(end):
+    from scripts.audit_scheme import budget, time_bins
+    t = np.arange(3.)
+    e = np.ones((3, 3))
+    for score in (lambda: budget(t, e, [], 0., scenario_end=end),
+                  lambda: time_bins(t, e, 0., end)):
+        with pytest.raises(ValueError, match='scenario end'):
+            score()
+
+
+def test_sparse_reference_can_end_before_scenario_and_outages_can_extend_beyond_it():
+    from scripts.audit_scheme import budget, time_bins
+    t = np.array([1., 2., 3.])
+    e = np.ones((3, 3))
+    rows = budget(t, e, [(2., 10.)], 0., scenario_end=10.)
+    assert rows['available']['n'] == 1
+    assert rows['outage_2_12']['n'] == 2
+    assert 'terminal_available' not in rows
+    bins = time_bins(t, e, 0., 10.)
+    assert len(bins) == 1 and bins[0]['n'] == 3
