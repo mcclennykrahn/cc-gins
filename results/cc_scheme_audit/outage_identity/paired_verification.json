@@ -1,0 +1,23 @@
+{
+  "all_budget_fields_equal": true,
+  "rows": [
+    {
+      "seed": 900,
+      "budget_equal": true,
+      "trace_equal": true,
+      "sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+    },
+    {
+      "seed": 165001,
+      "budget_equal": true,
+      "trace_equal": true,
+      "sha256": "979cb880a8bb74930e752a3edbfdbc73209844760d24f973804705b6febec3a8"
+    },
+    {
+      "seed": 165002,
+      "budget_equal": true,
+      "trace_equal": true,
+      "sha256": "b464dd9725eb5d970805fbe2c422350bdeff530109cf61b2937ef671d9d77a5c"
+    }
+  ]
+}

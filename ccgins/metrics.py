@@ -1,6 +1,8 @@
 """Evaluation metrics: RMSE, outage errors, NEES and 95% coverage."""
 from __future__ import annotations
 
+from collections import Counter
+
 import numpy as np
 
 from .timing import at_or_after, in_window
@@ -20,6 +22,18 @@ def outage_suffix(start, duration, outages):
     return suffix
 
 
+def unique_outage_labels(labels):
+    """Keep legacy labels when unique; retain every colliding window by index.
+
+    Integer durations and compact float formatting are lossy. In particular,
+    equal starts do not distinguish nested fractional-duration outages.
+    The window index is zero-based in the supplied outage list.
+    """
+    counts = Counter(labels)
+    return [f"{label}_window_{i}" if counts[label] > 1 else label
+            for i, label in enumerate(labels)]
+
+
 def summarize(log, outages, t_start: float = 60.0) -> dict:
     e = log.p_est - log.p_true
     eh = np.linalg.norm(e[:, :2], axis=1)
@@ -36,10 +50,10 @@ def summarize(log, outages, t_start: float = 60.0) -> dict:
     out["anees_pos"] = float(np.mean(nees_3[m]) / 3.0)
     out["coverage95_h"] = float(np.mean(nees_h[m] <= CHI2_2_95))
     in_out = np.zeros_like(m)
-    for (s, d) in outages:
+    suffixes = unique_outage_labels([outage_suffix(s, d, outages) for s, d in outages])
+    for (s, d), suffix in zip(outages, suffixes):
         w = m & in_window(log.t, s, s + d)
         in_out |= w
-        suffix = outage_suffix(s, d, outages)
         out[f"max_err_outage_{suffix}"] = float(eh[w].max()) if w.any() else None
         out[f"end_err_outage_{suffix}"] = float(eh[w][-1]) if w.any() else None
     if in_out.any():

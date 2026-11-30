@@ -1,0 +1,11 @@
+{
+  "candidate_id": "scheme_outage_identity_1796018636396352352",
+  "new_work": true,
+  "initial_review": "FAIL",
+  "final_review": "PASS",
+  "regression": "531 passed in 101.03s (0:01:41)",
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "detection": "FAIL",
+  "evidence_root": "/workspace/ccgins-v08/results/cc_scheme_audit/outage_identity_1796018636396352352"
+}

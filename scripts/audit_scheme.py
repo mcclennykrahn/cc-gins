@@ -7,7 +7,7 @@ from ccgins.cli import load_config, _build_inputs, _filter_config
 from ccgins.pipeline import run
 from ccgins.filters import mechanize
 from ccgins.sim import G_NAV
-from ccgins.metrics import CHI2_2_95
+from ccgins.metrics import CHI2_2_95, unique_outage_labels
 from ccgins.timing import at_or_after, in_window
 from scripts.audit_drift_prior import endpoint_prior
 
@@ -18,10 +18,11 @@ def segment_masks(t, outages, t_start=30., *, scenario_end=None):
     selected = at_or_after(t, t_start)
     outage = np.zeros(len(t), dtype=bool)
     masks = {}
-    for start, duration in outages:
+    labels = unique_outage_labels([f'outage_{s:g}_{s+d:g}' for s, d in outages])
+    for (start, duration), label in zip(outages, labels):
         mask = in_window(t, start, start + duration)
         outage |= mask
-        masks[f'outage_{start:g}_{start+duration:g}'] = mask & selected
+        masks[label] = mask & selected
     masks['available'] = selected & ~outage
     masks['overall'] = selected
     # Disjoint available intervals expose recovery transients.
@@ -29,10 +30,14 @@ def segment_masks(t, outages, t_start=30., *, scenario_end=None):
         float(x) for start, duration in outages for x in (start, start + duration)
         if t_start <= x <= end
     })
+    available = []
     for a, b in zip(boundaries[:-1], boundaries[1:]):
         mask = selected & ~outage & in_window(t, a, b)
         if mask.any():
-            masks[f'available_{a:g}_{b:g}'] = mask
+            available.append((f'available_{a:g}_{b:g}', mask))
+    labels = unique_outage_labels([label for label, _ in available])
+    for label, (_, mask) in zip(labels, available):
+        masks[label] = mask
     terminal = masks['available'] & at_or_after(t, end)
     if terminal.any():
         masks['terminal_available'] = terminal

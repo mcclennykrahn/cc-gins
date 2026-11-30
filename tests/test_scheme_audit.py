@@ -35,6 +35,49 @@ def test_outage_metrics_respect_scoring_start_and_repeated_durations():
     assert m['anees_pos_outage'] == pytest.approx((1+16+25+36)/4/3)
 
 
+@pytest.mark.parametrize('outages,t,expected', [
+    ([(1., 1.2), (1., 1.8)], [1., 2.1, 2.5, 3.], [2., 9.]),
+    ([(1.0000001, .1), (1.0000004, .1)],
+     [1.0000001, 1.0000002, 1.0000004, 1.2], [9., 1.]),
+    ([(1., 1.), (1., 1.)], [1., 1.5, 2., 3.], [2., 2.]),
+])
+def test_colliding_outage_keys_keep_every_window(outages, t, expected):
+    # Distinct physical windows can share integer duration and compact start.
+    error = np.zeros((4, 3))
+    error[:, 0] = [2., 9., 1., 0.] if t[0] > 1 else [1., 2., 9., 0.]
+    log = SimpleNamespace(t=np.array(t), p_est=error, p_true=np.zeros_like(error),
+                          P_pos=np.tile(np.eye(3), (4, 1, 1)), runtime_per_step_us=0.)
+    metrics = summarize(log, outages, t_start=0.)
+    maxima = {k: v for k, v in metrics.items() if k.startswith('max_err_outage_')}
+    assert len(maxima) == len(outages)
+    assert list(maxima.values()) == expected
+    assert all(k.endswith(f'_window_{i}') for i, k in enumerate(maxima))
+
+
+def test_audit_segment_labels_preserve_close_boundaries():
+    from scripts.audit_scheme import budget, segment_masks
+    t = np.array([1.0000001, 1.0000002, 1.0000004, 1.2])
+    outages = [(1.0000001, .1), (1.0000004, .1)]
+    masks = segment_masks(t, outages, t_start=0.)
+    a, b = [m for k, m in masks.items() if k.startswith('outage_')]
+    np.testing.assert_array_equal(a, [True, True, True, False])
+    np.testing.assert_array_equal(b, [False, False, True, False])
+    error = np.zeros((4, 3))
+    error[:, 0] = [2., 9., 1., 0.]
+    rows = budget(t, error, outages, t_start=0.)
+    assert [v['max_h'] for k, v in rows.items() if k.startswith('outage_')] == [9., 1.]
+
+
+def test_audit_available_intervals_keep_colliding_compact_labels():
+    from scripts.audit_scheme import segment_masks
+    t = np.array([1.0000001, 1.0000003, 1.0000005, 1.0000007, 1.0000009])
+    masks = segment_masks(t, [(1.0000002, .0000002), (1.0000006, .0000002)],
+                          t_start=1.0000001, scenario_end=1.000001)
+    available = [m for k, m in masks.items() if k.startswith('available_')]
+    assert len(available) == 3
+    np.testing.assert_array_equal(np.sum(available, axis=0), masks['available'])
+
+
 def test_multipath_uses_actual_rounded_epoch_spacing():
     from ccgins.sim import GnssSpec, simulate_gnss
     truth = SimpleNamespace(dt=.1, t=np.arange(101)*.1,
