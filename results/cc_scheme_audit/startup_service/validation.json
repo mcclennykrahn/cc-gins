@@ -1,0 +1,15 @@
+{
+  "candidate_id": "scheme_startup_service_1796026902035906509",
+  "new_work": true,
+  "production_changed": false,
+  "paired_budget_equal": true,
+  "trace_sha256": {
+    "900": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "169001": "833858308ce71851d333f841e072ec84a0b3472a1fb96cd5779044497da2c823",
+    "169002": "070b16ed17b3186e588fa701ff0cc673cda22fd8102e9990628baa4bb08db28e"
+  },
+  "pytest_summary": "562 passed in 81.78s",
+  "audit_complete": false,
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

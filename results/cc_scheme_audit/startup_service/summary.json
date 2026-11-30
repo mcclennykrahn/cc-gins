@@ -1,0 +1,113 @@
+{
+  "candidate_id": "scheme_startup_service_1796026902035906509",
+  "heldout_seeds": [
+    169001,
+    169002,
+    169003,
+    169004,
+    169005,
+    169006,
+    169007,
+    169008
+  ],
+  "heldout": {
+    "attempted": 8,
+    "available": 4,
+    "unavailable": 4,
+    "segments": {
+      "available": {
+        "screen_h_rmse_m": 2.0,
+        "baseline_passes_all_attempts": 8,
+        "causal_passes": 4,
+        "conditional_denominator": 4,
+        "service_denominator": 8,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 0.5,
+        "paired_h_rmse_delta_m": {
+          "min": -0.02267438463168836,
+          "median": 0.018740957721717133,
+          "max": 0.09906170982554552
+        }
+      },
+      "outage_60_90": {
+        "screen_h_rmse_m": 5.0,
+        "baseline_passes_all_attempts": 8,
+        "causal_passes": 4,
+        "conditional_denominator": 4,
+        "service_denominator": 8,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 0.5,
+        "paired_h_rmse_delta_m": {
+          "min": 0.05456294055796285,
+          "median": 0.40752944398736246,
+          "max": 0.8012950877503384
+        }
+      },
+      "outage_120_180": {
+        "screen_h_rmse_m": 15.0,
+        "baseline_passes_all_attempts": 8,
+        "causal_passes": 4,
+        "conditional_denominator": 4,
+        "service_denominator": 8,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 0.5,
+        "paired_h_rmse_delta_m": {
+          "min": -0.48580049617187004,
+          "median": 0.1836742000802175,
+          "max": 0.9688059285687336
+        }
+      }
+    },
+    "all_screens_service_passes": 4
+  },
+  "anchor": {
+    "attempted": 1,
+    "available": 1,
+    "unavailable": 0,
+    "segments": {
+      "available": {
+        "screen_h_rmse_m": 2.0,
+        "baseline_passes_all_attempts": 1,
+        "causal_passes": 1,
+        "conditional_denominator": 1,
+        "service_denominator": 1,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 1.0,
+        "paired_h_rmse_delta_m": {
+          "min": -0.0486967186874695,
+          "median": -0.0486967186874695,
+          "max": -0.0486967186874695
+        }
+      },
+      "outage_60_90": {
+        "screen_h_rmse_m": 5.0,
+        "baseline_passes_all_attempts": 1,
+        "causal_passes": 1,
+        "conditional_denominator": 1,
+        "service_denominator": 1,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 1.0,
+        "paired_h_rmse_delta_m": {
+          "min": -0.2305122711956653,
+          "median": -0.2305122711956653,
+          "max": -0.2305122711956653
+        }
+      },
+      "outage_120_180": {
+        "screen_h_rmse_m": 15.0,
+        "baseline_passes_all_attempts": 1,
+        "causal_passes": 1,
+        "conditional_denominator": 1,
+        "service_denominator": 1,
+        "causal_conditional_pass_fraction": 1.0,
+        "causal_service_pass_fraction": 1.0,
+        "paired_h_rmse_delta_m": {
+          "min": 0.3817503489674223,
+          "median": 0.3817503489674223,
+          "max": 0.3817503489674223
+        }
+      }
+    },
+    "all_screens_service_passes": 1
+  }
+}

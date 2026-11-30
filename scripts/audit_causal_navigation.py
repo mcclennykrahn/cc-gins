@@ -19,6 +19,7 @@ from scripts.audit_causal_course import causal_course
 from scripts.audit_first_course import first_course
 from scripts.audit_startup_attitude import transported_up, attitude_from_up_course
 from scripts.audit_scheme import budget, time_bins, consistency_budget
+from scripts.audit_startup_service import summarize
 
 
 def sensor_start(imu, gnss, lever_arm):
@@ -121,6 +122,7 @@ def main():
                                  gyro_rotation_gate_deg=initial['rotation_deg'])
             np.savez_compressed(args.out/f'causal_{seed}.npz', t=truth.t[ii], error=error)
         result['rows'].append(row)
+        result['startup_service_summary'] = summarize(result['rows'])
         (args.out/'navigation.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n')
         print(seed, row['causal']['status'], flush=True)
 
