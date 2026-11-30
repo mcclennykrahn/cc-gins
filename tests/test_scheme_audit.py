@@ -511,3 +511,57 @@ def test_summary_materializes_one_shot_outages_before_repeated_traversals():
     assert expected['max_err_outage_2s_start_1s'] == 3.
     assert expected['end_err_outage_2s_start_6s'] == 8.
     assert summarize(log, iter(outages), t_start=2.) == expected
+
+
+@pytest.mark.parametrize('bad', [
+    np.diag([-1., 1., 1.]), np.diag([0., 1., 1.]),
+    np.array([[1., .5, 0.], [0., 1., 0.], [0., 0., 1.]]),
+    np.diag([np.nan, 1., 1.]), np.diag([np.inf, 1., 1.]),
+])
+def test_summary_rejects_invalid_covariance_including_before_scoring_start(bad):
+    log = _summary_log([0., 1., 2.])
+    log.P_pos[0] = bad
+    with pytest.raises(ValueError, match='covariance|histories'):
+        summarize(log, [], t_start=1.)
+
+
+@pytest.mark.parametrize('field,value', [
+    ('t', np.array([0., np.nan, 2.])), ('t', np.array([0., 0., 2.])),
+    ('t', np.array([0., 2., 1.])), ('t', np.array([-1., 1., 2.])),
+    ('t', np.array(1.)), ('p_est', np.zeros((3, 1))),
+    ('p_true', np.zeros((2, 3))), ('P_pos', np.eye(3)),
+    ('p_est', np.full((3, 3), np.nan)), ('p_true', np.full((3, 3), np.inf)),
+])
+def test_summary_rejects_misaligned_or_invalid_histories(field, value):
+    log = _summary_log([0., 1., 2.])
+    setattr(log, field, value)
+    with pytest.raises(ValueError, match='histories'):
+        summarize(log, [], t_start=0.)
+
+
+def test_summary_correlated_covariance_matches_analytical_nees():
+    log = _summary_log([0., 1.])
+    log.p_est[:] = [2., 1., 3.]
+    # Horizontal inverse is [[2,-1],[-1,2]]/3: H NEES=2.
+    log.P_pos[:] = [[2., 1., 0.], [1., 2., 0.], [0., 0., 9.]]
+    result = summarize(log, [(0., 2.)], t_start=0.)
+    assert result['anees_pos'] == pytest.approx(1.)  # (2 + 9/9)/3
+    assert result['coverage95_h'] == 1.
+    assert result['anees_pos_outage'] == pytest.approx(1.)
+
+
+def test_summary_does_not_accept_indefinite_symmetric_part_with_roundoff_asymmetry():
+    log = _summary_log([0., 1.])
+    # Lower triangle is Cholesky-factorable; the symmetric part is indefinite.
+    log.P_pos[:] = [[1., 1.+5e-11, 0.], [1., 1.+1e-11, 0.], [0., 0., 1.]]
+    log.p_est[:] = [1., -1., 0.]
+    with pytest.raises(ValueError, match='positive definite'):
+        summarize(log, [], t_start=0.)
+
+
+def test_summary_scores_roundoff_asymmetry_using_validated_symmetric_part():
+    log = _summary_log([0., 1.])
+    log.P_pos[:] = [[2., 1.+5e-11, 0.], [1., 2., 0.], [0., 0., 1.]]
+    asymmetric_result = summarize(log, [], t_start=0.)
+    log.P_pos = .5 * log.P_pos + .5 * log.P_pos.swapaxes(1, 2)
+    assert asymmetric_result == summarize(log, [], t_start=0.)

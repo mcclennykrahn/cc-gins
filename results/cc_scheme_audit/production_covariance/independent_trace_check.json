@@ -1,0 +1,20 @@
+{
+  "pass": true,
+  "rows": [
+    {
+      "seed": 900,
+      "segments_recomputed": 7,
+      "sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1"
+    },
+    {
+      "seed": 178001,
+      "segments_recomputed": 7,
+      "sha256": "dda3600df9a68599e7da6f9253292a31ff0be925c9cf14b25339eb98ecfa1946"
+    },
+    {
+      "seed": 178002,
+      "segments_recomputed": 7,
+      "sha256": "dcdc91a905a7398ab600b6eb3a185c1e4bea10200c8dd9345af1a05ee5daff20"
+    }
+  ]
+}

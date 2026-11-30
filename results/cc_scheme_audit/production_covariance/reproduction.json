@@ -1,0 +1,20 @@
+{
+  "negative_covariance": {
+    "rmse_h": 3.0,
+    "rmse_3d": 3.0,
+    "runtime_us": 0.0,
+    "anees_pos": -3.0,
+    "coverage95_h": 1.0,
+    "max_err_outage_2s": 3.0,
+    "end_err_outage_2s": 3.0,
+    "coverage95_h_outage": 1.0,
+    "anees_pos_outage": -3.0
+  },
+  "nan_covariance": {
+    "rmse_h": 3.0,
+    "rmse_3d": 3.0,
+    "runtime_us": 0.0,
+    "anees_pos": "NaN (invalid parent output)",
+    "coverage95_h": 0.0
+  }
+}

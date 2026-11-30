@@ -37,12 +37,31 @@ def unique_outage_labels(labels):
 def summarize(log, outages, t_start: float = 60.0) -> dict:
     if not np.isfinite(t_start) or t_start < 0:
         raise ValueError("scoring start must be finite and non-negative")
-    m = at_or_after(log.t, t_start)
+    t, estimated, truth, covariance = map(
+        lambda x: np.asarray(x, dtype=float),
+        (log.t, log.p_est, log.p_true, log.P_pos))
+    if (t.ndim != 1 or estimated.shape != (len(t), 3)
+            or truth.shape != (len(t), 3) or covariance.shape != (len(t), 3, 3)
+            or not all(np.isfinite(x).all() for x in (t, estimated, truth, covariance))
+            or np.any(t < 0) or np.any(np.diff(t) <= 0)):
+        raise ValueError("finite aligned scoring histories and ordered nonnegative epochs required")
+    m = at_or_after(t, t_start)
     if not m.any():
         raise ValueError("no epochs in scoring window")
+    # Invalid covariance can yield negative NEES or turn NaNs into apparent
+    # coverage failures. Do not publish either as a valid consistency result.
+    if not np.allclose(covariance, covariance.swapaxes(1, 2), rtol=1e-10, atol=1e-12):
+        raise ValueError("symmetric position covariance required for scoring")
+    # Cholesky reads only one triangle. Validate and score the same symmetric
+    # matrix, including when the asymmetry above is only floating-point noise.
+    covariance = 0.5 * covariance + 0.5 * covariance.swapaxes(1, 2)
+    try:
+        np.linalg.cholesky(covariance)
+    except np.linalg.LinAlgError as exc:
+        raise ValueError("positive definite position covariance required for scoring") from exc
     # Label construction and window scoring both traverse this collection.
     outages = list(outages)
-    e = log.p_est - log.p_true
+    e = estimated - truth
     eh = np.linalg.norm(e[:, :2], axis=1)
     out = {
         "rmse_h": float(np.sqrt(np.mean(eh[m] ** 2))),
@@ -50,15 +69,15 @@ def summarize(log, outages, t_start: float = 60.0) -> dict:
         "runtime_us": log.runtime_per_step_us,
     }
     # consistency (position, nav frame)
-    Ph = log.P_pos[:, :2, :2]
+    Ph = covariance[:, :2, :2]
     nees_h = np.einsum("ni,nij,nj->n", e[:, :2], np.linalg.inv(Ph), e[:, :2])
-    nees_3 = np.einsum("ni,nij,nj->n", e, np.linalg.inv(log.P_pos), e)
+    nees_3 = np.einsum("ni,nij,nj->n", e, np.linalg.inv(covariance), e)
     out["anees_pos"] = float(np.mean(nees_3[m]) / 3.0)
     out["coverage95_h"] = float(np.mean(nees_h[m] <= CHI2_2_95))
     in_out = np.zeros_like(m)
     suffixes = unique_outage_labels([outage_suffix(s, d, outages) for s, d in outages])
     for (s, d), suffix in zip(outages, suffixes):
-        w = m & in_window(log.t, s, s + d)
+        w = m & in_window(t, s, s + d)
         in_out |= w
         out[f"max_err_outage_{suffix}"] = float(eh[w].max()) if w.any() else None
         out[f"end_err_outage_{suffix}"] = float(eh[w][-1]) if w.any() else None

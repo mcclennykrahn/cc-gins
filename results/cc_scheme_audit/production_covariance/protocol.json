@@ -1,0 +1,16 @@
+{
+  "candidate_id": "scheme_production_covariance_1796049040462678829",
+  "parent": "e017cee5339166fbfa32bb4fdfd3c3f2a592401a",
+  "status": "MID_AUDIT",
+  "new_work": true,
+  "config": "configs/example_sim.yaml",
+  "seeds": [
+    900,
+    178001,
+    178002
+  ],
+  "t_start": 30,
+  "planned_change": "Reject invalid production scoring histories/covariance; no estimator or tuning change",
+  "confirmed_v08": false,
+  "detection": "FAIL"
+}

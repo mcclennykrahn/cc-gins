@@ -1,0 +1,19 @@
+{
+  "candidate_id": "scheme_production_covariance_1796049040462678829",
+  "new_work": true,
+  "status": "MID_AUDIT",
+  "bounded_work_complete": true,
+  "audit_complete": false,
+  "pytest": "639 passed in 570.99s (0:09:30)",
+  "focused_pytest": "98 passed",
+  "independent_review": "PASS after initial code/evidence FAIL corrections",
+  "navigation_change": false,
+  "exact_before_after_budgets": true,
+  "exact_error_histories": true,
+  "max_consistency_roundoff_delta": 4.440892098500626e-16,
+  "concrete_blocker": null,
+  "confirmed_v08": false,
+  "detection": "FAIL",
+  "evidence_root": "/workspace/ccgins-v08/results/cc_scheme_audit/production_covariance_1796049040462678829",
+  "review": "/workspace/ccgins-v08/reviews/production_covariance_1796049040462678829_final.md"
+}
