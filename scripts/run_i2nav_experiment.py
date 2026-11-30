@@ -18,7 +18,7 @@ import numpy as np
 
 from ccgins import i2nav_scenarios as I
 from ccgins import learning
-from ccgins.metrics import summarize
+from ccgins.metrics import outage_suffix, summarize
 from ccgins.pipeline import Config, run
 
 OUT = Path("results/i2nav")
@@ -85,7 +85,8 @@ def job(a):
         log = run(seq.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, cfg, pred=preds[m] if m else None)
         r = summarize(log, outs, t_start=30.0)
         r["fallback_frac"] = float(log.extra.get("fallback_frac", 0.0))
-        r["per_outage_max"] = per_outage_max(log, outs)
+        for metric in ("max", "end"):
+            r[f"per_outage_{metric}"] = per_outage_values(r, outs, metric)
         res[lab] = r
         if name == "ADIS16465" and fold == "A" and first == FIRSTS[0] and seed == 0:
             trace = trace or {"outages": outs}
@@ -94,9 +95,9 @@ def job(a):
     return name, fold, first, seed, outs, res, trace
 
 
-def per_outage_max(log, outs):
-    e = np.linalg.norm(log.p_est[:, :2] - log.p_true[:, :2], axis=1)
-    return [[float(d), float(e[(log.t >= s) & (log.t <= s + d)].max())] for s, d in outs]
+def per_outage_values(summary, outages, metric):
+    return [[float(d), summary[f"{metric}_err_outage_{outage_suffix(s, d, outages)}"]]
+            for s, d in outages]
 
 
 def paired(out, a, b, dur):
@@ -140,9 +141,11 @@ def main():
         for n in names:
             ag[n] = {}
             for k in keys:
-                if k.startswith("max_err_outage_"):  # all outages of that duration (summarize keeps only the last)
+                if k.startswith(("max_err_outage_", "end_err_outage_")):
+                    metric = k.split("_")[0]
                     d = float(k.split("_")[-1][:-1])
-                    v = np.array([x for r in rows for dd, x in r[n]["per_outage_max"] if dd == d])
+                    v = np.array([x for r in rows for dd, x in r[n][f"per_outage_{metric}"]
+                                  if dd == d and x is not None])
                 else:
                     v = np.array([r[n][k] for r in rows if k in r[n]])
                 ag[n][k] = {"mean": float(v.mean()), "std": float(v.std()), "n": int(len(v))} if len(v) else None

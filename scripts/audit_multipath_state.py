@@ -14,8 +14,7 @@ from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.filters import InEKF
 from ccgins.pipeline import run
 from scripts.audit_joint_consistency import CHECKPOINTS, consistency, invariant_error
-from scripts.audit_scheme import budget, _error_summary
-from ccgins.timing import at_or_after, in_window
+from scripts.audit_scheme import time_bins, budget
 
 
 class MultipathInEKF(InEKF):
@@ -106,10 +105,7 @@ def experiment(raw, seed, out, *, joint=False):
                 scenario_end=truth.t[-1])))
             if joint:
                 rows[-1]['checkpoints'] = navigation_checkpoints(log, truth, imu)
-            total = np.sum(error[at_or_after(log.t, raw['metrics']['t_start']), :2]**2)
-            rows[-1]['bins'] = [dict(start=float(start), **_error_summary(
-                error[in_window(log.t, start, min(start + 10., truth.t[-1]))], total))
-                for start in np.arange(raw['metrics']['t_start'], truth.t[-1], 10.)]
+            rows[-1]['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
             np.savez_compressed(out/f'trace_{seed}_{mode}.npz', t=log.t, error=error)
             print(seed, mode, rows[-1]['segments']['overall']['rmse_h'], flush=True)
     return rows

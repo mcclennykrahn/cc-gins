@@ -349,5 +349,24 @@ def test_time_bin_shares_use_all_scored_epochs(tmp_path, monkeypatch):
     for bin_row in row['bins']:
         start = bin_row['start']
         selected = (t >= start) & (t < min(start + 10, 22))
+        if bin_row.get('terminal'):
+            selected = t == 22
         expected = squared[selected].sum() / squared[t >= 1].sum()
         assert bin_row['horizontal_sse_fraction'] == pytest.approx(expected)
+    assert sum(b['n'] for b in row['bins']) == row['segments']['overall']['n']
+    assert sum(b['horizontal_sse_fraction'] for b in row['bins']) == pytest.approx(1.)
+
+
+def test_real_drive_outage_rows_retain_both_gaps_and_exclude_recovery():
+    from ccgins.metrics import summarize
+    from scripts.run_i2nav_experiment import per_outage_values
+
+    t = np.arange(8.)
+    position = np.zeros((8, 3))
+    position[:, 0] = [0, 3, 2, 99, 0, 4, 5, 88]
+    log = SimpleNamespace(t=t, p_est=position, p_true=np.zeros_like(position),
+                          P_pos=np.tile(np.eye(3), (8, 1, 1)), runtime_per_step_us=0.)
+    outages = [(1., 2.), (5., 2.)]
+    summary = summarize(log, outages, t_start=0.)
+    assert per_outage_values(summary, outages, 'max') == [[2., 3.], [2., 5.]]
+    assert per_outage_values(summary, outages, 'end') == [[2., 2.], [2., 5.]]

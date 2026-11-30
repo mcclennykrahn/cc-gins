@@ -15,7 +15,7 @@ from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.learning import WINDOW
 from ccgins.pipeline import run
 from scripts.audit_calibration import position_consistency
-from scripts.audit_scheme import budget
+from scripts.audit_scheme import time_bins, budget
 
 
 def scheduled_nhc(truth, cfg, skip=None):
@@ -82,11 +82,8 @@ def main():
                 row = dict(seed=seed, init_seed=init_seed, case=label,
                            skipped_interval=skip, update_epochs=len(pred[0]),
                            **position_consistency(log, gnss_spec.outages, raw['metrics']['t_start'],
-                                              scenario_end=truth.t[-1]), bins=[])
-                for start in range(30, 180, 10):
-                    mask = (log.t >= start) & (log.t < start + 10)
-                    row['bins'].append(dict(start=start, **budget(
-                        log.t[mask], error[mask], [], start)['overall']))
+                                              scenario_end=truth.t[-1]))
+                row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
                 np.savez_compressed(args.out / f'trace_{seed}_{init_seed}_{label}.npz',
                                     t=log.t, error=error, velocity=log.v_est,
                                     position_covariance=log.P_pos)

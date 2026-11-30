@@ -59,6 +59,23 @@ def _error_summary(e, total):
                 horizontal_sse_fraction=float(h2.sum()/total) if total else None)
 
 
+def time_bins(t, error, t_start, scenario_end):
+    """Partition scored epochs into half-open intervals and a terminal sample."""
+    selected = at_or_after(t, t_start)
+    total = np.sum(error[selected, :2]**2)
+    boundaries = np.r_[np.arange(t_start, scenario_end, 10.), scenario_end]
+    rows = []
+    for start, end in zip(boundaries[:-1], boundaries[1:]):
+        mask = in_window(t, start, end)
+        if mask.any():
+            rows.append(dict(start=float(start), end=float(end), **_error_summary(error[mask], total)))
+    terminal = selected & at_or_after(t, scenario_end)
+    if terminal.any():
+        rows.append(dict(start=float(scenario_end), terminal=True,
+                         **_error_summary(error[terminal], total)))
+    return rows
+
+
 def consistency_budget(t, error, covariance, outages, t_start=30., *, scenario_end=None):
     """Position posterior consistency at the scored IMU origin and logged epoch.
 
@@ -194,12 +211,7 @@ def main():
                 spec, ins['propagated_duration'], truth.dt, ins['mean_speed']),
                 at_20mps=endpoint_prior(spec, ins['propagated_duration'], truth.dt, 20.))
             for ins in row['pure_ins_truth_initialized'] if ins['n_steps'] > 0]
-        total = np.sum(error[at_or_after(log.t, t_start), :2]**2)
-        row['bins'] = []
-        for s in np.arange(t_start, truth.t[-1], 10.):
-            m = in_window(log.t, s, min(s + 10., truth.t[-1]))
-            if m.any():
-                row['bins'].append(dict(start=float(s), **_error_summary(error[m], total)))
+        row['bins'] = time_bins(log.t, error, t_start, truth.t[-1])
         result['rows'].append(row)
         np.savetxt(out/f'errors_{seed}.csv', np.column_stack([log.t,error]),
                    delimiter=',', header='t,error_e,error_n,error_u', comments='')

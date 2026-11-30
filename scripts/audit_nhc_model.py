@@ -11,7 +11,7 @@ from ccgins.learning import WINDOW
 from ccgins.pipeline import run
 from ccgins.sim import simulate_gnss
 from scripts.audit_calibration import position_consistency
-from scripts.audit_scheme import budget
+from scripts.audit_scheme import time_bins, budget
 
 
 def constraint_truth(truth, cfg, outages):
@@ -65,12 +65,8 @@ def main():
                 )
                 row = dict(seed=seed, init_seed=cfg.init_seed, multipath=multipath,
                            pseudo=pseudo, **position_consistency(log, outages, raw['metrics']['t_start'],
-                                              scenario_end=truth.t[-1]), bins=[])
-                for start in range(30, 180, 10):
-                    mask = (log.t >= start) & (log.t < start + 10)
-                    row['bins'].append(dict(start=start, **budget(
-                        log.t[mask], error[mask], [], start,
-                    )['overall']))
+                                              scenario_end=truth.t[-1]))
+                row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
                 findings['rows'].append(row)
                 (args.out / 'metrics.json').write_text(
                     json.dumps(findings, indent=2, allow_nan=False) + '\n',

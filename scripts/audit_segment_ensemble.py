@@ -8,8 +8,7 @@ import numpy as np
 
 from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.pipeline import run
-from ccgins.timing import in_window
-from scripts.audit_scheme import budget, pure_ins_budget
+from scripts.audit_scheme import time_bins, budget, pure_ins_budget
 
 
 def summarize(rows):
@@ -56,10 +55,8 @@ def main():
         row = dict(seed=seed, init_seed=cfg.init_seed,
             segments=budget(log.t, error, gs.outages, raw['metrics']['t_start'], scenario_end=truth.t[-1]),
             gnss_only=budget(gnss.t[mask], (gnss.pos-antenna)[mask], [], raw['metrics']['t_start'])['overall'],
-            pure_ins=pure_ins_budget(truth, imu, gs.outages), bins=[])
-        for start in np.arange(raw['metrics']['t_start'], truth.t[-1], 10.):
-            mask = in_window(log.t, start, min(start+10., truth.t[-1]))
-            row['bins'].append(dict(start=float(start), **budget(log.t[mask], error[mask], [], start)['overall']))
+            pure_ins=pure_ins_budget(truth, imu, gs.outages))
+        row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
         np.savez_compressed(args.out/f'trace_{seed}.npz', t=log.t, error=error)
         result['rows'].append(row)
         result['summary'] = summarize(result['rows'])

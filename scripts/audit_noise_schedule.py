@@ -17,7 +17,7 @@ from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.filters import NavFilter, NoiseParams
 from ccgins.pipeline import run
 from scripts.audit_calibration import position_consistency
-from scripts.audit_scheme import budget
+from scripts.audit_scheme import time_bins, budget
 
 
 @contextmanager
@@ -65,11 +65,8 @@ def experiment(raw, seed, init_seed, out):
         row = dict(seed=seed, init_seed=init_seed, mode=mode,
                    fixed12_exact_native_replay=(mode == 'fixed12'),
                    **position_consistency(log, gs.outages, raw['metrics']['t_start'],
-                                              scenario_end=truth.t[-1]), bins=[])
-        for start in range(30, 180, 10):
-            mask = (log.t >= start) & (log.t < start + 10)
-            row['bins'].append(dict(start=start, **budget(
-                log.t[mask], error[mask], [], start)['overall']))
+                                              scenario_end=truth.t[-1]))
+        row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
         np.savez_compressed(out / f'trace_{seed}_{init_seed}_{mode}.npz',
                             t=log.t, error=error, position_covariance=log.P_pos,
                             imu_t=truth.t[:-1], scheduled_speed=np.array(speeds),

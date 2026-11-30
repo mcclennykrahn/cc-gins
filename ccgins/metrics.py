@@ -12,6 +12,14 @@ def horizontal_errors(log):
     return log.p_est[:, :2] - log.p_true[:, :2]
 
 
+def outage_suffix(start, duration, outages):
+    """Preserve duration keys and distinguish repeated durations by start epoch."""
+    suffix = f"{int(duration)}s"
+    if sum(int(d) == int(duration) for _, d in outages) > 1:
+        suffix += f"_start_{start:g}s"
+    return suffix
+
+
 def summarize(log, outages, t_start: float = 60.0) -> dict:
     e = log.p_est - log.p_true
     eh = np.linalg.norm(e[:, :2], axis=1)
@@ -31,10 +39,7 @@ def summarize(log, outages, t_start: float = 60.0) -> dict:
     for (s, d) in outages:
         w = m & in_window(log.t, s, s + d)
         in_out |= w
-        # Preserve historical keys for unique durations; distinguish repeats.
-        suffix = f"{int(d)}s"
-        if sum(int(other_d) == int(d) for _, other_d in outages) > 1:
-            suffix += f"_start_{s:g}s"
+        suffix = outage_suffix(s, d, outages)
         out[f"max_err_outage_{suffix}"] = float(eh[w].max()) if w.any() else None
         out[f"end_err_outage_{suffix}"] = float(eh[w][-1]) if w.any() else None
     if in_out.any():

@@ -17,7 +17,7 @@ from ccgins.filters import NavFilter, NoiseParams
 from ccgins.pipeline import run
 from ccgins.timing import in_window
 from scripts.audit_calibration import position_consistency
-from scripts.audit_scheme import budget
+from scripts.audit_scheme import time_bins, budget
 
 
 @contextmanager
@@ -90,11 +90,8 @@ def main():
             row = dict(seed=seed, init_seed=cfg.init_seed, available_schedule=available,
                        outage_schedule=outage, native_replay_exact=not available and not outage,
                        **position_consistency(log, gs.outages, raw['metrics']['t_start'],
-                                              scenario_end=truth.t[-1]), bins=[])
-            for start in np.arange(raw['metrics']['t_start'], log.t[-1], 10.):
-                mask = (log.t >= start) & (log.t < start + 10.)
-                if mask.any():
-                    row['bins'].append(dict(start=float(start), **budget(log.t[mask], error[mask], [], start)['overall']))
+                                              scenario_end=truth.t[-1]))
+            row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
             np.savez_compressed(args.out / f'trace_{seed}_{int(available)}{int(outage)}.npz',
                                 t=log.t, error=error, position_covariance=log.P_pos,
                                 schedule=np.asarray(trace))

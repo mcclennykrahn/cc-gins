@@ -8,7 +8,7 @@ import numpy as np
 
 from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.pipeline import initial_state, run
-from scripts.audit_scheme import budget
+from scripts.audit_scheme import time_bins, budget
 
 
 def main():
@@ -33,10 +33,8 @@ def main():
                        initial_rotation_error_matrix=(R0 @ truth.R[0].T).tolist(),
                        initial_velocity_error=(v0-truth.v[0]).tolist(),
                        initial_position_error=(p0-truth.p[0]).tolist(),
-                       segments=budget(log.t, error, gs.outages, raw['metrics']['t_start']), bins=[])
-            for start in range(30, 180, 10):
-                mask = (log.t >= start) & (log.t < start+10)
-                row['bins'].append(dict(start=start, **budget(log.t[mask], error[mask], [], start)['overall']))
+                       segments=budget(log.t, error, gs.outages, raw['metrics']['t_start']))
+            row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
             np.savez_compressed(args.out / f'trace_{seed}_{init}.npz', t=log.t, error=error)
             result['rows'].append(row)
             (args.out / 'metrics.json').write_text(json.dumps(result, indent=2, allow_nan=False)+'\n')

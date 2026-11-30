@@ -13,10 +13,10 @@ from scipy.stats import beta
 
 from ccgins.cli import _build_inputs, _filter_config, load_config
 from ccgins.pipeline import run
-from ccgins.timing import at_or_after, in_window
+from ccgins.timing import at_or_after
 from scripts.audit_calibration import position_consistency
 from scripts.audit_checkpoint_consistency import aggregate
-from scripts.audit_scheme import budget, pure_ins_budget
+from scripts.audit_scheme import time_bins, budget, pure_ins_budget
 
 
 TARGETS = {'available': 1., 'outage_60_90': 5., 'outage_120_180': 15.}
@@ -84,11 +84,7 @@ def main():
                                   raw['metrics']['t_start'])['overall']
         row['pure_ins'] = pure_ins_budget(truth, imu, gs.outages, earth=cfg.earth_model())
         error = log.p_est-log.p_true
-        row['bins'] = []
-        for start in np.arange(raw['metrics']['t_start'], truth.t[-1], 10.):
-            mask = in_window(log.t, start, min(start+10., truth.t[-1]))
-            row['bins'].append(dict(start=float(start),
-                **budget(log.t[mask], error[mask], [], start)['overall']))
+        row['bins'] = time_bins(log.t, error, raw['metrics']['t_start'], truth.t[-1])
         np.savez_compressed(args.out/f'trace_{seed}.npz', t=log.t, error=error,
                             position_covariance=log.P_pos)
         result['rows'].append(row)
