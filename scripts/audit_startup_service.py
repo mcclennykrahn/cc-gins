@@ -23,12 +23,17 @@ def summarize(rows):
             arms = ['baseline', 'causal'] if status == 'diagnostic' else ['baseline']
             for arm in arms:
                 record = row[arm]['segments'][segment]
+                epochs = np.asarray(row[arm]['segment_epochs'][segment], dtype=float)
+                if (epochs.ndim != 1 or len(epochs) != record['n']
+                        or not np.isfinite(epochs).all() or np.any(np.diff(epochs) <= 0)):
+                    raise ValueError('finite strictly increasing segment epochs matching counts required')
                 values = [record[k] for k in ('rmse_h', 'rmse_v', 'max_h')]
                 if not np.isfinite(values).all() or min(values) < 0 or record['n'] <= 0:
                     raise ValueError('finite nonnegative segment errors and positive counts required')
-            if status == 'diagnostic' and (row['baseline']['segments'][segment]['n']
-                                           != row['causal']['segments'][segment]['n']):
-                raise ValueError('paired segment epoch counts must match')
+            if status == 'diagnostic' and not np.array_equal(
+                    row['baseline']['segment_epochs'][segment],
+                    row['causal']['segment_epochs'][segment]):
+                raise ValueError('paired segment epochs must match exactly')
         if status == 'diagnostic':
             usable.append(row)
     result = dict(attempted=len(rows), available=len(usable),

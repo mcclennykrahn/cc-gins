@@ -14,6 +14,9 @@ def row(seed, causal=1.):
         for record in r['causal']['segments'].values():
             record['rmse_h'] = causal
             record['max_h'] = max(2., causal)
+    for arm in ('baseline', 'causal'):
+        if 'segments' in r[arm]:
+            r[arm]['segment_epochs'] = {s: list(range(10)) for s in SCREENS_H_M}
     return r
 
 
@@ -46,5 +49,23 @@ def test_unusable_evidence_fails_instead_of_changing_denominators(bad):
         rows[0]['causal']['segments']['available']['rmse_h'] = float('nan')
     else:
         rows[0]['causal']['segments']['available']['n'] = 9
+    with pytest.raises(ValueError):
+        summarize(rows)
+
+
+@pytest.mark.parametrize('bad', ['shifted', 'interior', 'nan', 'duplicate', 'reversed'])
+def test_epoch_identity_rejects_equal_count_unpaired_or_corrupt_evidence(bad):
+    rows = [row(1)]
+    epochs = rows[0]['causal']['segment_epochs']['available']
+    if bad == 'shifted':
+        epochs[:] = [t + .1 for t in epochs]
+    elif bad == 'interior':
+        epochs[5] += .1  # same endpoints/count, different interior epoch
+    elif bad == 'nan':
+        epochs[5] = float('nan')
+    elif bad == 'duplicate':
+        epochs[5] = epochs[4]
+    else:
+        epochs.reverse()
     with pytest.raises(ValueError):
         summarize(rows)

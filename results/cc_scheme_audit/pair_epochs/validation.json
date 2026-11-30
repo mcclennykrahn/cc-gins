@@ -1,0 +1,13 @@
+{
+  "budget_equal": true,
+  "error_traces_equal": true,
+  "sha256": {
+    "900": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+    "170001": "fe47b9a69b007dbada921bc5325e8b133670fe72972025b1bc90b410f8902b93",
+    "170002": "2e88e4c18f4ad0c82755d9db6d1820cfe3abe1c8b36d194f4e1e72e535ed2938"
+  },
+  "production_changed": false,
+  "startup_summary_numeric_equal_to_parent": true,
+  "pytest": "567 passed in 83.35s",
+  "paired_segments_checked": 27
+}

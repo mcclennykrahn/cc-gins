@@ -18,8 +18,8 @@ from ccgins.stream import StreamingNavigator
 from scripts.audit_causal_course import causal_course
 from scripts.audit_first_course import first_course
 from scripts.audit_startup_attitude import transported_up, attitude_from_up_course
-from scripts.audit_scheme import budget, time_bins, consistency_budget
-from scripts.audit_startup_service import summarize
+from scripts.audit_scheme import budget, time_bins, consistency_budget, segment_masks
+from scripts.audit_startup_service import SCREENS_H_M, summarize
 
 
 def sensor_start(imu, gnss, lever_arm):
@@ -72,7 +72,9 @@ def score(indices, states, truth, outages, start):
     t = truth.t[indices]
     error = np.asarray([s.position for s in states]) - truth.p[indices]
     cov = np.asarray([s.position_covariance for s in states])
-    return dict(segments=budget(t, error, outages, start, scenario_end=truth.t[-1]),
+    masks = segment_masks(t, outages, start, scenario_end=truth.t[-1])
+    return dict(segment_epochs={name: t[masks[name]].tolist() for name in SCREENS_H_M},
+                segments=budget(t, error, outages, start, scenario_end=truth.t[-1]),
                 bins=time_bins(t, error, start, truth.t[-1]),
                 consistency=consistency_budget(t, error, cov, outages, start,
                                                 scenario_end=truth.t[-1])), error
