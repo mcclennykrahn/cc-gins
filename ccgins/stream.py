@@ -77,6 +77,8 @@ class StreamingNavigator:
                 self.cfg.baseline_range_anchor is not None):
             raise ValueError("streaming supports none/fixed NHC, without ACI, monitoring, adaptive R or range coupling")
         self.cfg.nhc_variances()
+        if self.cfg.wheel_scale_state:
+            raise ValueError("wheel scale-factor state is batch-only")
         if self.cfg.gnss_colored:
             if colored_gnss is None:
                 raise ValueError("gnss_colored requires colored_gnss=(mp_sigma, mp_tau)")

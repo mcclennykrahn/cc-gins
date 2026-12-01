@@ -6,6 +6,8 @@ Error-state ordering (15): [rot(3), vel(3), pos(3), gyro bias(3), accel bias(3)]
 Optional (``enable_colored_gnss``): three additive first-order Gauss-Markov GNSS error states
 (ENU, metres) appended as states 15..17, so time-correlated receiver error (multipath) is
 estimated instead of being treated as white measurement noise.
+Optional (``enable_wheel_scale``): one additive wheel-odometer scale-factor error state
+(random walk) appended after any colored-GNSS states.
 """
 from __future__ import annotations
 
@@ -91,6 +93,40 @@ class NavFilter:
         self.cg = np.zeros(0)        # colored GNSS error estimate (empty = disabled)
         self.cg_sigma = None
         self.cg_tau = None
+        self.cg_index = None         # first covariance index of the colored GNSS block
+        self.wheel_scale = 0.0       # estimated wheel scale-factor error (speed*(1+s))
+        self.wheel_scale_index = None
+        self.wheel_scale_rw = 0.0
+
+    def _augment(self, variances):
+        """Append additive states with independent prior variances; return first index."""
+        if self.P.shape[0] != 15 + self.n_aux:
+            raise ValueError("augmented states require a native-dimension filter")
+        n = self.P.shape[0]
+        k = len(variances)
+        P = np.zeros((n + k, n + k))
+        P[:n, :n] = self.P
+        P[n:, n:] = np.diag(variances)
+        self.P = P
+        return n
+
+    @property
+    def n_aux(self) -> int:
+        return self.cg.size + (self.wheel_scale_index is not None)
+
+    def enable_wheel_scale(self, sigma, rw=0.0):
+        """Estimate a wheel scale-factor error s (measured = (1+s)*true) as a random walk.
+
+        ``sigma``: prior std (unitless), ``rw``: random-walk density (1/sqrt(s)).
+        """
+        sigma, rw = float(sigma), float(rw)
+        if self.wheel_scale_index is not None:
+            raise ValueError("wheel scale state already enabled")
+        if not np.isfinite(sigma) or sigma <= 0 or not np.isfinite(rw) or rw < 0:
+            raise ValueError("wheel scale requires finite positive sigma and nonnegative rw")
+        self.wheel_scale_index = self._augment([sigma**2])
+        self.wheel_scale = 0.0
+        self.wheel_scale_rw = rw
 
     def enable_colored_gnss(self, sigma, tau):
         """Augment with 3 Gauss-Markov GNSS error states (std ``sigma`` m, time constant ``tau`` s).
@@ -98,17 +134,13 @@ class NavFilter:
         Prior: zero mean, stationary variance. Horizontal and vertical share sigma/tau here;
         pass a length-3 sigma for per-axis values. The white part of the GNSS error stays in R.
         """
-        if self.cg.size or self.P.shape != (15, 15):
-            raise ValueError("colored GNSS states require an unaugmented 15-state filter")
+        if self.cg.size or self.wheel_scale_index is not None or self.P.shape != (15, 15):
+            raise ValueError("colored GNSS states must be enabled first on a 15-state filter")
         sigma = np.broadcast_to(np.asarray(sigma, float), (3,)).copy()
         tau = float(tau)
         if not np.isfinite(sigma).all() or np.any(sigma <= 0) or not np.isfinite(tau) or tau <= 0:
             raise ValueError("colored GNSS requires finite positive sigma and tau")
-        n = self.P.shape[0]
-        P = np.zeros((n + 3, n + 3))
-        P[:n, :n] = self.P
-        P[n:, n:] = np.diag(sigma**2)
-        self.P = P
+        self.cg_index = self._augment(sigma**2)
         self.cg = np.zeros(3)
         self.cg_sigma = sigma
         self.cg_tau = tau
@@ -116,9 +148,9 @@ class NavFilter:
     def _pad(self, H):
         """Extend a core (k x 15) Jacobian with zero columns for augmented states."""
         H = np.asarray(H, float)
-        if not self.cg.size or H.shape[1] != 15:
+        if not self.n_aux or H.shape[1] != 15:
             return H
-        return np.hstack([H, np.zeros((H.shape[0], self.cg.size))])
+        return np.hstack([H, np.zeros((H.shape[0], self.n_aux))])
 
     def copy(self):
         return copy.deepcopy(self)
@@ -132,18 +164,23 @@ class NavFilter:
         Qc = np.diag(np.r_[np.full(3, self.noise.gyro**2), np.full(3, self.noise.accel**2),
                            np.full(3, self.noise.gyro_bias_rw**2), np.full(3, self.noise.accel_bias_rw**2)])
         Qd = G @ Qc @ G.T * dt
-        if self.cg.size:
-            # Exact discretization of the decoupled Gauss-Markov block.
-            a = np.exp(-dt / self.cg_tau)
+        if self.n_aux:
             n = self.P.shape[0]
             Phi_a = np.eye(n)
             Phi_a[:15, :15] = Phi
-            Phi_a[15:, 15:] = a * np.eye(3)
             Qd_a = np.zeros((n, n))
             Qd_a[:15, :15] = Qd
-            Qd_a[15:, 15:] = np.diag(self.cg_sigma**2 * (1.0 - a * a))
+            if self.cg.size:
+                # Exact discretization of the decoupled Gauss-Markov block.
+                a = np.exp(-dt / self.cg_tau)
+                c = slice(self.cg_index, self.cg_index + 3)
+                Phi_a[c, c] = a * np.eye(3)
+                Qd_a[c, c] = np.diag(self.cg_sigma**2 * (1.0 - a * a))
+                self.cg = a * self.cg
+            if self.wheel_scale_index is not None:
+                i = self.wheel_scale_index
+                Qd_a[i, i] = self.wheel_scale_rw**2 * dt
             Phi, Qd = Phi_a, Qd_a
-            self.cg = a * self.cg
         self.P = Phi @ self.P @ Phi.T + Qd
         self.R, self.v, self.p = mechanize(self.R, self.v, self.p, w, f, dt, earth=self.earth)
 
@@ -160,8 +197,8 @@ class NavFilter:
         IKH = np.eye(self.P.shape[0]) - K @ H
         posterior = IKH @ self.P @ IKH.T + K @ Rm @ K.T
         reset = self._reset_jacobian(dx)
-        if self.cg.size:
-            # Additive colored-GNSS states have an identity reset.
+        if self.n_aux:
+            # Additive auxiliary states have an identity reset.
             full = np.eye(self.P.shape[0])
             full[:15, :15] = reset
             reset = full
@@ -169,7 +206,9 @@ class NavFilter:
         self.P = 0.5 * (self.P + self.P.T)
         self._inject(dx)
         if self.cg.size:
-            self.cg = self.cg + dx[15:18]
+            self.cg = self.cg + dx[self.cg_index:self.cg_index + 3]
+        if self.wheel_scale_index is not None:
+            self.wheel_scale += float(dx[self.wheel_scale_index])
         return UpdateInfo(nis, True, len(r))
 
     # ---------------- measurement models ----------------
@@ -178,7 +217,7 @@ class NavFilter:
         H = self._pad(self._H_gnss(lever))
         if self.cg.size:
             h = h + self.cg
-            H[:, 15:18] = I3
+            H[:, self.cg_index:self.cg_index + 3] = I3
         return h, H
 
     def update_gnss(self, z, lever, Rm, gate=None, force=False, robust_delta=None):

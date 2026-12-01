@@ -143,6 +143,21 @@ def _build_inputs(raw: dict, *, seed_override: int | None = None,
     return truth, imu, gnss, imu_spec, gnss_spec
 
 
+def _wheel_input(raw: dict, truth, seed: int):
+    """Optional SEPARATE-CONFIGURATION simulated wheel odometer (``wheel:`` section)."""
+    if raw.get("wheel") is None:
+        return None
+    from .wheel import WheelSpec, simulate_wheel
+    wheel_raw = dict(_as_mapping(raw["wheel"], "wheel"))
+    _unknown_keys(wheel_raw, {f.name for f in fields(WheelSpec)}, "wheel")
+    if "lever_arm" in wheel_raw:
+        wheel_raw["lever_arm"] = np.asarray(wheel_raw["lever_arm"], dtype=float)
+    try:
+        return simulate_wheel(truth, WheelSpec(**wheel_raw), seed=seed)
+    except (TypeError, ValueError) as exc:
+        raise CliError(f"invalid wheel section: {exc}") from exc
+
+
 def _filter_config(raw: dict) -> Config:
     filt = _as_mapping(raw.get("filter", {}), "filter")
     filt = dict(filt)
@@ -326,6 +341,8 @@ def run_command(args: argparse.Namespace) -> int:
         truth, imu, gnss, imu_spec, gnss_spec = _build_inputs(
             raw, seed_override=args.seed, duration_override=args.duration)
         pred = _predictions(raw, truth, imu, cfg, config_path)
+        sim_seed = int(args.seed if args.seed is not None else _sim_config(raw).get("seed", 0))
+        odometry = _wheel_input(raw, truth, sim_seed)
         t_start = float(_as_mapping(raw.get("metrics", {}), "metrics").get("t_start", 60.0))
         if t_start < 0:
             raise CliError("metrics.t_start must be non-negative")
@@ -334,7 +351,8 @@ def run_command(args: argparse.Namespace) -> int:
         from .learning import MotionNetTCN
         log = run(truth, imu, gnss, imu_spec, gnss_spec, cfg,
                   model=pred if isinstance(pred, MotionNetTCN) else None,
-                  pred=None if isinstance(pred, MotionNetTCN) else pred)
+                  pred=None if isinstance(pred, MotionNetTCN) else pred,
+                  odometry=odometry)
         wall_time_s = time.perf_counter() - t0
         metrics = _extend_metrics(log, gnss_spec.outages, t_start)
         metrics["runtime_total_s"] = wall_time_s
@@ -348,6 +366,8 @@ def run_command(args: argparse.Namespace) -> int:
             "n_imu": int(len(truth.t)),
             "n_gnss": int(len(gnss.t)),
             "outages": [[float(s), float(d)] for s, d in gnss_spec.outages],
+            "extra_sensors": ([] if odometry is None else
+                              ["simulated wheel odometer (separate configuration)"]),
         }
 
         out_dir.mkdir(parents=True, exist_ok=True)

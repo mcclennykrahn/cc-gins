@@ -220,6 +220,13 @@ def mounted_odometry_model(nav, gyro, C_vb, lever_b):
 
 def mounted_odometry_update(nav, speed, sigma, gyro, C_vb, lever_b, gate=10.827566):
     h, H = mounted_odometry_model(nav, gyro, C_vb, lever_b)
+    i = getattr(nav, 'wheel_scale_index', None)
+    if i is not None:
+        # Measured speed = (1 + s) * true wheel-point speed; s is an estimated filter state.
+        scale = 1.0 + nav.wheel_scale
+        H = scale * H
+        H[:, i] = h
+        h = scale * h
     return nav.update(np.array([speed]) - h, H, np.array([[sigma**2]]), gate=gate)
 
 

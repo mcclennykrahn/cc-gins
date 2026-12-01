@@ -72,6 +72,11 @@ class Config:
     # opt-in: estimate time-correlated GNSS error (GnssSpec.mp_sigma / mp_tau Gauss-Markov) as
     # three augmented filter states instead of treating it as white noise. False = historical.
     gnss_colored: bool = False
+    # opt-in (only with an odometry input): estimate the wheel scale-factor error as a filter
+    # state; prior std and random-walk density are the wheel sensor's calibration spec.
+    wheel_scale_state: bool = False
+    wheel_scale_sigma: float = 0.01
+    wheel_scale_rw: float = 1e-5
     gnss_sigma_floor: float = 0.0
     # opt-in innovation-based R estimation (ccgins/adaptive.py); off = existing behaviour
     robust_gnss_delta: float | None = None  # Huber innovation threshold
@@ -281,6 +286,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     A = make_filter(cfg.filter, R0, v0, p0, P0, noise, earth=earth)
     if cfg.gnss_colored:
         A.enable_colored_gnss(gnss_spec.mp_sigma, gnss_spec.mp_tau)
+    if cfg.wheel_scale_state:
+        if odometry is None:
+            raise ValueError("wheel_scale_state requires an odometry input")
+        A.enable_wheel_scale(cfg.wheel_scale_sigma, cfg.wheel_scale_rw)
     lever = gnss_spec.lever_arm
     Rm = np.diag(nominal_variances)
     adaptive = AdaptiveR(Rm) if cfg.adaptive_r else None

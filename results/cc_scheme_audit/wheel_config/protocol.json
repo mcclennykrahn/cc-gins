@@ -1,0 +1,15 @@
+{
+  "stage": "wheel_config",
+  "label": "SEPARATE CONFIGURATION: base IMU+GNSS+NHC plus a simulated rear-axle wheel odometer. Not a base-sensor-set result.",
+  "question": "How much of the along-track long-outage drift is removed by an explicit forward-speed sensor with realistic unknown scale factor, and is online scale-factor estimation required?",
+  "sensor_model": "ccgins/wheel.py WheelSpec defaults: 10 Hz, 0.05 m/s white, 1% turn-on scale factor, 1e-5/sqrt(s) scale random walk, slip 0.3% per m/s^2 forward acceleration (unmodelled in filter), lever [-1.2, 0, -0.4] m. Simulation assumptions, not fitted to real wheels.",
+  "variants": {
+    "base": "configs/example_sim.yaml filter, no wheel",
+    "wheel_no_scale": "wheel updates without a scale state (control)",
+    "wheel_scale": "wheel + 1-state scale factor (prior 1%, rw 1e-5)",
+    "wheel_scale_colored": "wheel + scale state + colored GNSS states = configs/example_sim_wheel.yaml"
+  },
+  "development_seeds": [900, 180001, 180002, 881001, 881002, 881003, 881004, 881005, 881006, 881007, 881008, 881009, 881010, 881011, 881012, 881013],
+  "heldout_seeds": "993001-993040, evaluated once after the wheel model and variants were frozen (no parameter changed after dev run)",
+  "same_inputs": "same truth/IMU/GNSS/init per seed across variants; wheel draws from seed+40000"
+}
