@@ -1,0 +1,12 @@
+{
+  "stage": "heading_bias_state",
+  "registered": "2026-12-01 (UTC-8), before ANY run of the bias-state config",
+  "problem": "heading_sensor (755b2b8): the constant 0.1 deg heading mounting bias was treated as white noise; fresh 996101-996140 ANEES 1.04 -> 1.28, cov95 0.944 -> 0.893 (996135 0.16, 996140 0.00)",
+  "fix": "estimate the bias as a constant filter state, prior sigma = the simulated 0.1 deg; white sigma 0.3 deg. No tuning: both values are the simulator's own parameters.",
+  "config": "configs/example_sim_wheel_stop_heading_bias.yaml (SEPARATE CONFIGURATION, simulated sensor)",
+  "frozen_before_test": "code + config committed as frozen in this artifact; then run once",
+  "test_seeds": "fresh 996201-996240 (never used): three paired variants wheel_stop / heading (white bias) / heading_bias_state",
+  "also_reported": "996101-996140 (already used for the white-bias variant; not clean for the new variant), named 900 and 993038",
+  "success_criteria": "on 996201-996240: heading_bias_state mean coverage95_h >= 0.93 AND mean ANEES_pos <= 1.15 AND mean RMSE_h not worse than wheel_stop; otherwise reported as not fixed",
+  "metrics": "rmse_h (t>=30 s), 30/60 s outage end errors, anees_pos, coverage95_h; min per-seed coverage95_h"
+}

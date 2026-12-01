@@ -24,7 +24,9 @@ DEG = np.pi / 180.0
 class HeadingSpec:
     sigma_deg: float = 0.3        # white yaw noise (about 1 m baseline RTK class)
     bias_sigma_deg: float = 0.1   # unmodelled constant mounting bias std
-    filter_sigma_deg: float | None = None  # filter-side sigma; None -> hypot(sigma, bias)
+    filter_sigma_deg: float | None = None  # filter-side sigma; None -> hypot(sigma, bias), or
+                                           # sigma alone when the bias is a filter state
+    bias_state: bool = False      # estimate the constant bias as a filter state (prior bias_sigma)
 
     def validate(self):
         v = np.r_[self.sigma_deg, self.bias_sigma_deg,
@@ -34,9 +36,20 @@ class HeadingSpec:
             raise ValueError("heading spec requires finite positive sigma and nonnegative bias")
 
     def filter_sigma(self) -> float:
-        s = self.filter_sigma_deg if self.filter_sigma_deg is not None else float(
-            np.hypot(self.sigma_deg, self.bias_sigma_deg))
+        if self.filter_sigma_deg is not None:
+            s = self.filter_sigma_deg
+        elif self.bias_state:
+            s = self.sigma_deg
+        else:
+            s = float(np.hypot(self.sigma_deg, self.bias_sigma_deg))
         return s * DEG
+
+    def bias_prior(self) -> float | None:
+        if not self.bias_state:
+            return None
+        if self.bias_sigma_deg <= 0:
+            raise ValueError("bias_state requires bias_sigma_deg > 0")
+        return self.bias_sigma_deg * DEG
 
 
 @dataclass
@@ -46,6 +59,7 @@ class HeadingData:
     yaw: np.ndarray     # rad, measured
     valid: np.ndarray   # bool (valid GNSS epoch)
     sigma: float        # rad, filter-side 1-sigma
+    bias_prior: float | None = None  # rad; set -> the filter estimates a constant bias state
 
 
 def yaw_of(R) -> float:
@@ -64,16 +78,21 @@ def simulate_heading(truth, gnss, spec: HeadingSpec, seed: int = 0) -> HeadingDa
     yaw = np.array([yaw_of(truth.R[k]) for k in idx])
     meas = wrap(yaw + bias + rng.standard_normal(len(idx)) * spec.sigma_deg * DEG)
     return HeadingData(np.asarray(gnss.t, float), idx, meas, np.asarray(gnss.valid, bool).copy(),
-                       spec.filter_sigma())
+                       spec.filter_sigma(), spec.bias_prior())
 
 
 def heading_model(nav, eps: float = 1e-6):
-    """h = yaw(R); right-invariant error R <- Exp(phi) R, so dh/dphi by central differences."""
+    """h = yaw(R) (+ b); right-invariant error R <- Exp(phi) R, dh/dphi by central differences."""
     h = yaw_of(nav.R)
     H = np.zeros((1, 15))
     for i in range(3):
         d = np.zeros(3); d[i] = eps
         H[0, i] = float(wrap(yaw_of(so3_exp(d) @ nav.R) - yaw_of(so3_exp(-d) @ nav.R))) / (2 * eps)
+    i_b = getattr(nav, 'heading_bias_index', None)
+    if i_b is not None:
+        H = nav._pad(H)
+        H[0, i_b] = 1.0
+        h = h + nav.heading_bias
     return h, H
 
 

@@ -324,6 +324,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         if odometry is None:
             raise ValueError("wheel_scale_state requires an odometry input")
         A.enable_wheel_scale(cfg.wheel_scale_sigma, cfg.wheel_scale_rw)
+    if heading is not None and getattr(heading, 'bias_prior', None) is not None:
+        A.enable_heading_bias(heading.bias_prior)
     lever = gnss_spec.lever_arm
     Rm = np.diag(nominal_variances)
     adaptive = AdaptiveR(Rm) if cfg.adaptive_r else None

@@ -54,3 +54,38 @@ def test_heading_is_opt_in_and_improves_short_run_yaw():
     yaw_sig = lambda log, i: np.sqrt(log.extra['covariance'][i][2, 2])
     assert yaw_sig(withh, i10) < 0.5 * yaw_sig(base, i10)
     assert yaw_sig(withh, -1) < yaw_sig(base, -1)
+
+
+def test_heading_bias_state_is_estimated_and_keeps_yaw_honest():
+    raw, truth, imu, gnss, spec, gs = _inputs('configs/example_sim_wheel_stop_heading_bias.yaml')
+    hs = HeadingSpec(sigma_deg=0.3, bias_sigma_deg=0.1, bias_state=True)
+    assert hs.filter_sigma() == pytest.approx(0.3 * DEG) and hs.bias_prior() == pytest.approx(0.1 * DEG)
+    assert HeadingSpec(sigma_deg=0.3, bias_sigma_deg=0.1).bias_prior() is None
+    with pytest.raises(ValueError):
+        HeadingSpec(sigma_deg=0.3, bias_sigma_deg=0.0, bias_state=True).bias_prior()
+    cfg = _filter_config(raw)
+    odo = _wheel_input(raw, truth, 900)
+    hd = _heading_input(raw, truth, gnss, 900)
+    assert hd.bias_prior == pytest.approx(0.1 * DEG)
+    log = run(truth, imu, gnss, spec, gs, cfg, odometry=odo, heading=hd, log_covariance=True)
+    P = log.extra['covariance'][-1]
+    assert P.shape[0] == 15 + 3 + 1 + 1        # colored GNSS (3) + wheel scale + heading bias
+    # The bias is not separable from yaw at a stop: yaw sigma cannot collapse below ~the prior.
+    white = _heading_input({**raw, 'heading': {'sigma_deg': 0.3, 'bias_sigma_deg': 0.1}}, truth, gnss, 900)
+    logw = run(truth, imu, gnss, spec, gs, cfg, odometry=odo, heading=white, log_covariance=True)
+    assert np.sqrt(P[2, 2]) > np.sqrt(logw.extra['covariance'][-1][2, 2])
+
+
+def test_filter_heading_bias_augmentation_and_order():
+    from ccgins.filters import NavFilter  # noqa: F401
+    raw, truth, imu, gnss, spec, gs = _inputs('configs/example_sim_wheel_stop_heading_bias.yaml', duration=5.0)
+    from ccgins.pipeline import initial_state, make_filter
+    from ccgins.filters import NoiseParams
+    R0, v0, p0, P0 = initial_state(truth, 0, None)
+    f = make_filter('inekf', R0, v0, p0, P0, NoiseParams.from_spec(spec, dt=truth.dt))
+    f.enable_heading_bias(0.01)
+    assert f.n_aux == 1 and f.P.shape == (16, 16)
+    with pytest.raises(ValueError):
+        f.enable_heading_bias(0.01)
+    with pytest.raises(ValueError):
+        f.enable_colored_gnss(0.5, 30.0)     # colored block must come first

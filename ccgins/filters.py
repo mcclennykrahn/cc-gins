@@ -109,6 +109,8 @@ class NavFilter:
         self.wheel_scale = 0.0       # estimated wheel scale-factor error (speed*(1+s))
         self.wheel_scale_index = None
         self.wheel_scale_rw = 0.0
+        self.heading_bias = 0.0      # estimated heading-sensor mounting bias (rad), optional
+        self.heading_bias_index = None
 
     def _augment(self, variances):
         """Append additive states with independent prior variances; return first index."""
@@ -124,7 +126,18 @@ class NavFilter:
 
     @property
     def n_aux(self) -> int:
-        return self.cg.size + (self.wheel_scale_index is not None)
+        return (self.cg.size + (self.wheel_scale_index is not None)
+                + (self.heading_bias_index is not None))
+
+    def enable_heading_bias(self, sigma):
+        """Estimate a constant heading-sensor bias b (rad): measured yaw = yaw + b + noise."""
+        sigma = float(sigma)
+        if self.heading_bias_index is not None:
+            raise ValueError("heading bias state already enabled")
+        if not np.isfinite(sigma) or sigma <= 0:
+            raise ValueError("heading bias requires a finite positive prior sigma")
+        self.heading_bias_index = self._augment([sigma**2])
+        self.heading_bias = 0.0
 
     def enable_wheel_scale(self, sigma, rw=0.0):
         """Estimate a wheel scale-factor error s (measured = (1+s)*true) as a random walk.
@@ -146,7 +159,8 @@ class NavFilter:
         Prior: zero mean, stationary variance. Horizontal and vertical share sigma/tau here;
         pass a length-3 sigma for per-axis values. The white part of the GNSS error stays in R.
         """
-        if self.cg.size or self.wheel_scale_index is not None or self.P.shape != (15, 15):
+        if (self.cg.size or self.wheel_scale_index is not None or self.heading_bias_index is not None
+                or self.P.shape != (15, 15)):
             raise ValueError("colored GNSS states must be enabled first on a 15-state filter")
         sigma = np.broadcast_to(np.asarray(sigma, float), (3,)).copy()
         tau = float(tau)
@@ -221,6 +235,8 @@ class NavFilter:
             self.cg = self.cg + dx[self.cg_index:self.cg_index + 3]
         if self.wheel_scale_index is not None:
             self.wheel_scale += float(dx[self.wheel_scale_index])
+        if self.heading_bias_index is not None:
+            self.heading_bias += float(dx[self.heading_bias_index])
         return UpdateInfo(nis, True, len(r))
 
     # ---------------- measurement models ----------------
