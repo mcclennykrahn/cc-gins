@@ -1,0 +1,15 @@
+{
+  "stage": "wheel_stop",
+  "question": "Why the wheel configuration keeps cross-track error (worst held-out seed 993038, 30 s gap 11.85 m of which 11.79 m cross-track) and what physically justified change reduces it.",
+  "base": "configs/example_sim_wheel.yaml (unchanged)",
+  "candidate": "configs/example_sim_wheel_stop.yaml = base + zupt, zupt_odometry_stop, zupt_odometry_window_s 1.0, zaru (yaw-axis only)",
+  "design_fixed_on": "dev seeds 900,180001,180002,881001-881013; window 1.0 s and z-only ZARU chosen a priori from physics (encoder 0.05 m/s white noise vs 0.1 m/s bound; stopped vehicle cannot yaw but rolls/pitches in the simulator); no parameter sweep",
+  "heldout": {"993001-993040": "already used once by the wheel_config stage (not fresh); contains the worst seed 993038",
+              "997001-997040": "fresh, first use, evaluated once after freezing"},
+  "equivalence_check": "CLI run of example_sim_wheel_stop.yaml seed 900 gives overall 0.909 m, identical to the 'zaru' variant in dev.json",
+  "commands": [
+    "PYTHONPATH=. python scripts/experiment_startup.py --config configs/example_sim_wheel.yaml --variants '{\"base\":{},\"zupt\":{...},\"zaru\":{...}}' --out <json> <seeds>",
+    "PYTHONPATH=. python scripts/summarize_startup_pairs.py <json> base zaru -v",
+    "PYTHONPATH=. python scripts/scan_cross_track_yaw.py configs/example_sim_wheel.yaml <out.json> <seeds>"
+  ]
+}

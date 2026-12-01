@@ -1,0 +1,89 @@
+import copy
+import dataclasses
+
+import numpy as np
+import pytest
+
+from ccgins.cli import _build_inputs, _filter_config, _wheel_input, load_config
+from ccgins.filters import InEKF, NoiseParams
+from ccgins.pipeline import Config, run
+from ccgins.sim import ImuSpec
+from ccgins.zupt import OdometryStopGuard, zaru_update
+
+
+def _feed(guard, speeds, t0=0.0, sigma=0.05, rate=10.0):
+    for i, s in enumerate(speeds):
+        guard.observe(t0 + i / rate, s, sigma, True)
+    return t0 + (len(speeds) - 1) / rate
+
+
+def test_default_guard_cannot_confirm_noisy_encoder_but_window_can():
+    rng = np.random.default_rng(1)
+    z = rng.standard_normal(30) * 0.05
+    g0, g1 = OdometryStopGuard(), OdometryStopGuard(1.0)
+    t = _feed(g0, z)
+    assert not g0.confirmed(t)          # |v| + 3*0.05 < 0.1 is impossible
+    t = _feed(g1, z)
+    assert g1.confirmed(t)
+    assert not g1.confirmed(t + 0.5)    # never held indefinitely
+
+
+def test_windowed_guard_rejects_motion_gaps_and_short_windows():
+    rng = np.random.default_rng(2)
+    g = OdometryStopGuard(1.0)
+    t = _feed(g, 0.3 + rng.standard_normal(30) * 0.05)
+    assert not g.confirmed(t)
+    g = OdometryStopGuard(1.0)
+    t = _feed(g, rng.standard_normal(5) * 0.05)       # only 0.4 s of data
+    assert not g.confirmed(t)
+    g = OdometryStopGuard(1.0)
+    t = _feed(g, rng.standard_normal(20) * 0.05)
+    t = _feed(g, rng.standard_normal(5) * 0.05, t0=t + 0.5)  # 0.5 s gap restarts window
+    assert not g.confirmed(t)
+    g = OdometryStopGuard(1.0)
+    t = _feed(g, rng.standard_normal(20) * 0.05)
+    g.observe(t + 0.1, 0.0, 0.05, False)              # rejected sample breaks confirmation
+    assert not g.confirmed(t + 0.1)
+
+
+def test_zaru_pulls_only_the_z_gyro_bias_toward_the_stationary_mean():
+    spec = ImuSpec()
+    dt = 0.01
+    noise = NoiseParams.from_spec(spec, dt=dt)
+    P = np.eye(15) * 1e-4
+    P[9:12, 9:12] = np.eye(3) * (30 * np.pi / 180 / 3600) ** 2
+    F = InEKF(np.eye(3), np.zeros(3), np.zeros(3), P, noise, np.zeros(3), np.zeros(3))
+    true_bz = 25 * np.pi / 180 / 3600
+    rng = np.random.default_rng(3)
+    dens = spec.densities()['gyro']
+    for _ in range(50):
+        w = np.column_stack([np.full(10, 0.02), np.full(10, -0.03), np.full(10, true_bz)])
+        w += rng.standard_normal((10, 3)) * dens / np.sqrt(dt)
+        info = zaru_update(F, w, dens, dt)
+        assert info.accepted
+    assert abs(F.bg[2] - true_bz) < 3 * np.sqrt(F.P[11, 11])
+    assert np.sqrt(F.P[11, 11]) < 0.5 * 30 * np.pi / 180 / 3600
+    assert np.allclose(F.bg[:2], 0.0)   # roll/pitch rates at rest are not used
+
+
+def test_pipeline_stop_updates_fire_only_when_configured():
+    raw = load_config('configs/example_sim_wheel_stop.yaml')
+    raw = copy.deepcopy(raw)
+    raw['scenario']['duration'] = 60.0
+    raw['gnss']['outages'] = [{'start': 40.0, 'duration': 10.0}]
+    truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=900)
+    odo = _wheel_input(raw, truth, 900)
+    cfg = _filter_config(raw)
+    assert cfg.zupt and cfg.zaru and cfg.zupt_odometry_window_s == 1.0
+    log = run(truth, imu, gnss, spec, gs, cfg, odometry=odo)
+    m = log.extra['motion']
+    assert m['zupt_accepted'] > 0 and m['zaru_accepted'] == m['zupt_accepted']
+    stopped = truth.v_body[np.round(np.array(m['zupt_times']) / truth.dt).astype(int), 0]
+    assert np.all(np.abs(stopped) < 0.5)   # every stop update happened at a true stop
+    base = dataclasses.replace(cfg, zupt=False, zaru=False)
+    assert 'zaru_accepted' not in run(truth, imu, gnss, spec, gs, base, odometry=odo).extra['motion']
+    with pytest.raises(ValueError):
+        run(truth, imu, gnss, spec, gs, dataclasses.replace(cfg, zupt=False), odometry=odo)
+    with pytest.raises(ValueError):
+        run(truth, imu, gnss, spec, gs, dataclasses.replace(cfg, zupt_odometry_window_s=-1.0),
+            odometry=odo)

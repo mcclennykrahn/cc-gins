@@ -7,6 +7,8 @@ mounted_odometry_model supplies the ESKF/InEKF Jacobians at the wheel measuremen
 """
 from __future__ import annotations
 
+from collections import deque
+
 import numpy as np
 
 # Defaults are tuned for MEMS-grade IMUs at 100 Hz, window = 50 samples (0.5 s).  They are
@@ -235,15 +237,56 @@ class OdometryStopGuard:
 
     Forward zero alone cannot exclude lateral motion/slip. Enable only for a
     calibrated ground vehicle with independently valid wheel data.
+
+    ``window_s > 0`` replaces the per-sample bound with a windowed one: over the
+    trailing ``window_s`` every sample must be accepted and contiguous (<=0.2 s gaps)
+    and |mean speed| + 3*sigma/sqrt(n) < 0.1 m/s. This lets a noisy encoder (white
+    sigma comparable to the 0.1 m/s bound) confirm rest statistically instead of never.
     """
-    def __init__(self):
+    def __init__(self, window_s: float = 0.0):
+        self.window_s = float(window_s)
         self.last = -np.inf
         self.count = 0
+        self.hist = deque()
 
     def observe(self, t, speed, sigma, accepted):
+        if self.window_s > 0:
+            if not accepted or (self.hist and t - self.hist[-1][0] > .200000001):
+                self.hist.clear()
+            if accepted:
+                self.hist.append((t, speed, sigma))
+            while self.hist and t - self.hist[0][0] > self.window_s + 1e-9:
+                self.hist.popleft()
+            n = len(self.hist)
+            full = n >= 2 and t - self.hist[0][0] >= self.window_s - .100000001
+            if full:
+                sp = np.array([h[1] for h in self.hist]); sg = np.array([h[2] for h in self.hist])
+                zero = abs(sp.mean()) + 3 * np.sqrt(np.mean(sg**2) / n) < .1
+            else:
+                zero = False
+            self.count = n if zero else 0
+            self.last = t
+            return
         zero = accepted and abs(speed) + 3*sigma < .1
         self.count = (self.count + 1 if 0 < t-self.last <= .200000001 else 1) if zero else 0
         self.last = t
 
     def confirmed(self, t):
         return self.count >= 2 and 0 <= t-self.last <= .200000001
+
+
+def zaru_update(nav, gyro_window, gyro_density, dt, axes=(2,), gate: float | None = None):
+    """Zero angular-rate update on selected body axes during a confirmed stop.
+
+    A stopped ground vehicle cannot yaw, so the mean body-z gyro over the window measures
+    the z gyro bias (roll/pitch may still move on suspension, hence z only by default).
+    z = mean(gyro_window[:, axes]), h = bg[axes], R = density^2 / (n dt) (white noise mean).
+    """
+    g = np.asarray(gyro_window, float)
+    ax = list(axes)
+    z = g[:, ax].mean(axis=0)
+    H = np.zeros((len(ax), 15))
+    for i, a in enumerate(ax):
+        H[i, 9 + a] = 1.0
+    Rm = np.eye(len(ax)) * gyro_density**2 / (len(g) * dt)
+    return nav.update(z - nav.bg[ax], H, Rm, gate=gate)

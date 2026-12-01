@@ -17,7 +17,7 @@ from .learning import WINDOW
 from .sim import DEG
 from .timing import aci_outage_time
 from .range_coupling import BaselineRangeCoupler
-from .zupt import AdaptiveZeroVelocity, zupt_update, mounted_odometry_update, OdometryStopGuard
+from .zupt import AdaptiveZeroVelocity, zupt_update, zaru_update, mounted_odometry_update, OdometryStopGuard
 
 
 @dataclass
@@ -95,6 +95,8 @@ class Config:
     zupt_accel_var: float | None = None  # frozen held-out calibration; None = noise-only floor
     zupt_gyro_var: float | None = None
     zupt_odometry_stop: bool = False  # explicit independent wheel-zero confirmation
+    zupt_odometry_window_s: float = 0.0  # >0: windowed statistical wheel-zero test
+    zaru: bool = False  # yaw-axis zero angular-rate update with every accepted ZUPT
     zupt_sigma: float = 0.05
     motion_every: int = 10
     label: str = ""
@@ -318,6 +320,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     n = len(truth.t)
     dt = truth.dt
 
+    if cfg.zaru and not cfg.zupt:
+        raise ValueError("zaru rides on accepted ZUPTs; enable zupt")
+    if not np.isfinite(cfg.zupt_odometry_window_s) or cfg.zupt_odometry_window_s < 0:
+        raise ValueError("zupt_odometry_window_s must be finite and nonnegative")
     detector = None
     if cfg.zupt:
         d = imu_spec.densities()
@@ -327,7 +333,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             dt=dt, gravity=9.81 if cfg.local_gravity is None else cfg.local_gravity)
     motion = {"zupt_attempted": 0, "zupt_accepted": 0, "odometry_attempted": 0,
               "odometry_accepted": 0, "zupt_times": []}
-    odo_stop = OdometryStopGuard()
+    odo_stop = OdometryStopGuard(cfg.zupt_odometry_window_s)
     stop_verified = False
     stop_confirmations = 0
     previous_fix = None
@@ -418,6 +424,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             motion['zupt_accepted'] += int(info.accepted)
             if info.accepted:
                 motion['zupt_times'].append(float(t))
+                if cfg.zaru:
+                    w = imu.gyro[max(0, k - cfg.motion_every + 1):k + 1]
+                    zi = zaru_update(A, w, imu_spec.densities()['gyro'], dt, gate=float(chi2.ppf(.999, 1)))
+                    motion['zaru_accepted'] = motion.get('zaru_accepted', 0) + int(zi.accepted)
             if B is not None:
                 zupt_update(B, cfg.zupt_sigma, gate=float(chi2.ppf(.999, 3)))
         if kk in odo_at:
