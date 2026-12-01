@@ -35,13 +35,24 @@ P0_BIAS = (2000.0 * DEG / 3600.0, 20e-3 * 9.81)
 GNSS_SIGMA_FLOOR = 0.05  # m, floor on receiver-reported RTK std (unmodelled lever/sync/INS errors)
 
 
-def filter_spec(name: str) -> ImuSpec:
+# Opt-in noise-variance multipliers selected by scripts/calibrate_real_imu_noise.py on the TRAIN
+# half of each time fold (rule: smallest m in {1,2,4,8,16} with train outage-end cov95 >= 0.95),
+# listed only where both folds selected the same m. ADIS16465 folds disagreed (2 / 1): omitted.
+# Not the default: results/cc_scheme_audit/real_imu_noise_calibration/report.md.
+XFIT_Q_SCALE = {"ICM20602": 2.0, "ADIS16460": 4.0, "i300": 1.0}
+
+
+def filter_spec(name: str, q_scale: float = 1.0) -> ImuSpec:
+    """Datasheet noise model; ``q_scale`` multiplies every noise VARIANCE (sigmas by sqrt)."""
+    if not np.isfinite(q_scale) or q_scale <= 0:
+        raise ValueError("q_scale must be finite and positive")
     arw, vrw, gb, ab = REF_NOISE[name]
     tau_h = 1.0
     ab_mg = ab * 1e-5 / 9.81 * 1e3
-    return ImuSpec(gyro_arw=arw, accel_vrw=vrw, gyro_bias_sigma=gb, accel_bias_sigma=ab_mg,
-                   gyro_bias_rw=gb * np.sqrt(2.0 / tau_h),                 # deg/h/sqrt(h)
-                   accel_bias_rw=ab_mg * np.sqrt(2.0 / (tau_h * 3600.0)),  # mg/sqrt(s)
+    k = float(np.sqrt(q_scale))
+    return ImuSpec(gyro_arw=k * arw, accel_vrw=k * vrw, gyro_bias_sigma=k * gb, accel_bias_sigma=k * ab_mg,
+                   gyro_bias_rw=k * gb * np.sqrt(2.0 / tau_h),                 # deg/h/sqrt(h)
+                   accel_bias_rw=k * ab_mg * np.sqrt(2.0 / (tau_h * 3600.0)),  # mg/sqrt(s)
                    vib_accel_per_mps=0.0, vib_gyro_per_mps=0.0)
 
 
