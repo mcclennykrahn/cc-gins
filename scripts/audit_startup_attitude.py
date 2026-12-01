@@ -95,7 +95,7 @@ def main():
     ap.add_argument('--seeds', required=True, nargs='+', type=int)
     args = ap.parse_args()
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_transported_startup', production_changed=False,
                   protocol='Fixed presumed stop [0,4.9); measured gyro transport; first course; '
                            'forward travel assumed; no bias estimate, covariance or online accuracy claim',

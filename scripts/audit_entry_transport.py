@@ -65,7 +65,7 @@ def decompose(t, position_error, velocity_error, start, duration, t_start=30.):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--config', default='configs/example_sim.yaml')
+    parser.add_argument('--config', default='configs/example_sim_white.yaml')
     parser.add_argument('--seeds', nargs='+', type=int, default=[900, 105001, 105002])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

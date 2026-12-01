@@ -56,7 +56,7 @@ def main():
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--seeds', required=True, nargs='+', type=int)
     args = parser.parse_args()
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_course_error_budget', production_changed=False,
                   protocol='First sensor-selected course; identical epochs for all components; '
                            'wrapped angular increments are not independent variance components.',

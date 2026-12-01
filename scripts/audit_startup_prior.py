@@ -66,7 +66,7 @@ def main():
     args = ap.parse_args()
     if len(set(args.seeds)) != len(args.seeds) or len(args.seeds) < 2:
         ap.error('at least two distinct seeds required')
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, scope=__doc__, production_changed=False, promoted=False,
                   coordinates='truth minus estimate: log(R_true R_est.T), v,p,bg,ba; SI',
                   rows=[])

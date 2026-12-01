@@ -44,7 +44,7 @@ def main():
     parser.add_argument('--seeds', nargs='+', type=int, default=[900, 78201, 78202, 78203, 78204])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     cfg = _filter_config(raw)
     if cfg.pseudo != 'nhc' or cfg.mount_py is not None:
         raise ValueError('This diagnostic requires fixed NHC in the simulated body frame')

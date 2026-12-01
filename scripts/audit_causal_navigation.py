@@ -88,7 +88,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         parser.error('duplicate seeds')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     cfg, start = _filter_config(raw), float(raw['metrics']['t_start'])
     result = dict(candidate_id='scheme_causal_start_navigation', config=raw,
                   assumptions=__doc__, production_changed=False, rows=[])

@@ -258,7 +258,7 @@ def pure_ins_budget(truth, imu, outages, *, earth=None, truncate_end=False,
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--out', required=True)
-    ap.add_argument('--config', default='configs/example_sim.yaml')
+    ap.add_argument('--config', default='configs/example_sim_white.yaml')
     ap.add_argument('--seeds', type=int, nargs='+', default=[900, 49501, 49502])
     args = ap.parse_args()
     out = Path(args.out)

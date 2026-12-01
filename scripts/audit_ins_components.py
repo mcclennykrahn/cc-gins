@@ -56,7 +56,7 @@ def main():
     parser.add_argument('--seeds', type=int, nargs='+', default=[900, 96001, 96002])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, scope='Offline pure INS, exact truth at gap entry; '
                   'full interval endpoint before reacquisition; no aiding or bias subtraction.', rows=[])
     for seed in args.seeds:

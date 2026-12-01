@@ -43,7 +43,7 @@ def main():
                         help='also cross in-gap aiding with NHC history before entry')
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, factorial=args.factorial, rows=[], replay_checks=[])
     for seed in args.seeds:
         truth, imu, gnss, imu_spec, gnss_spec = _build_inputs(raw, seed_override=seed)

@@ -121,7 +121,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         parser.error('duplicate seeds are not independent drives')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, scoring='same-epoch IMU origin; t>=30; half-open outages; 180s fix separate',
                   status='experimental, not enabled in production', rows=[])
     for seed in args.seeds:

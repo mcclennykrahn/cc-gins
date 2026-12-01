@@ -87,7 +87,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         ap.error('duplicate seeds')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_process_discretization', config=raw,
                   production_changed=False, scope=__doc__, rows=[])
     for seed in args.seeds:

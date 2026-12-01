@@ -160,7 +160,7 @@ ccgins run --config configs/example_sim.yaml --out results/cli_demo
 - `report.md`：RMSE、最大水平误差、NEES 一致性（ANEES、95% 覆盖率）、耗时、中断表
 - `metrics.json`：指标与解析后的配置
 
-示例配置见 `configs/example_sim.yaml`。冒烟测试：`python -m pytest -q tests/test_cli.py`。
+示例配置见 `configs/example_sim.yaml`。**默认变更（colored_default）**：参考场景现启用有色 GNSS 误差状态（`filter.gnss_colored: true`），种子 900 新基线整体 7.049 m / ANEES 1.008；变更前的白噪声配置冻结为 `configs/example_sim_white.yaml`（旧基线 7.019 m / ANEES 2.189，历史审计脚本默认使用它）。详见 [report](results/cc_scheme_audit/colored_default/report.md)。冒烟测试：`python -m pytest -q tests/test_cli.py`。
 
 ## 实验设置
 

@@ -118,7 +118,7 @@ COUNTERFACTUALS = [
 
 
 def entry_state_errors(log, i, truth, imu, k):
-    P = log.extra['covariance'][i]
+    P = np.asarray(log.extra['covariance'][i])[:15, :15]  # core block (aux states: see analyse)
     R = log.extra['rotation_est'][i]
     b = log.extra['bias_est'][i]
     v = log.v_est[i]
@@ -160,7 +160,10 @@ def analyse(raw, seed, cfg_override=None):
         k1 = min(int(round((end - truth.t[0]) / truth.dt)), len(truth.t) - 1)
         state = (log.extra['rotation_est'][i0], log.v_est[i0], log.p_est[i0],
                  log.extra['bias_est'][i0][:3], log.extra['bias_est'][i0][3:],
-                 log.extra['covariance'][i0])
+                 # Core 15x15 marginal. Colored-GNSS states only enter GNSS updates, none of
+                 # which occur inside an outage, and NHC Jacobians are zero on them, so the
+                 # core trajectory (and gains) of the replay are unchanged by dropping them.
+                 np.asarray(log.extra['covariance'][i0])[:15, :15])
         mask = (log.t > start) & (log.t < end)  # replayed epochs strictly inside the window
         idx_prod = np.flatnonzero(mask)
         row = dict(outage=[start, end], entry=entry_state_errors(log, i0, truth, imu, k0))
@@ -182,7 +185,7 @@ def analyse(raw, seed, cfg_override=None):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--config', default='configs/example_sim.yaml')
+    ap.add_argument('--config', default='configs/example_sim_white.yaml')
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('seeds', nargs='+', type=int)
     a = ap.parse_args()

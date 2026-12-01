@@ -83,7 +83,7 @@ def main():
     parser.add_argument('--init-seeds', type=int, nargs='+', default=[0, 1701])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_noise_schedule_isolation', config=raw,
                   production_changed=False, oracle_is_offline=True,
                   scope='Descriptive paired diagnostic; prior-state speed uncertainty ignored; no tuning or promotion.',

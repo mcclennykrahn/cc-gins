@@ -74,7 +74,7 @@ def measured_rotation(imu, first_fix_s, now):
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--out', type=Path, required=True)
-    ap.add_argument('--config', default='configs/example_sim.yaml')
+    ap.add_argument('--config', default='configs/example_sim_white.yaml')
     ap.add_argument('--seeds', type=int, nargs='+', default=[900, 103001, 103002])
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)

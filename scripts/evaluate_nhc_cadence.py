@@ -12,7 +12,7 @@ from ccgins.pipeline import run
 
 
 def main():
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     cfg = _filter_config(raw)
     result = dict(config=raw, candidate={'pseudo_every': 100},
                   development_seeds=[900, 901, 902], held_out_seeds=list(range(29201, 29206)), rows=[])

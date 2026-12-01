@@ -35,7 +35,7 @@ def main():
     ap.add_argument('--seeds', type=int, nargs='+', default=[900, 115001, 115002])
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_coarse_alignment', production_changed=False,
                   window='0 <= t < 5 s; estimate available at 5 s',
                   heading='unobservable from gravity; no heading estimate supplied', rows=[])

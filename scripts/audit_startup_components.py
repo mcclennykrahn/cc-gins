@@ -58,7 +58,7 @@ def main():
     result = dict(candidate_id='scheme_startup_components', production_changed=False,
                   protocol='Frozen first sensor-selected course; oracle substitutions only after selection; '
                            'presumed initial stop and forward travel; nonadditive counterfactuals', rows=[])
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     for seed in args.seeds:
         truth, imu, gnss, _, _ = _build_inputs(raw, seed_override=seed)
         result['rows'].append(dict(seed=seed, **components(truth, imu, gnss)))

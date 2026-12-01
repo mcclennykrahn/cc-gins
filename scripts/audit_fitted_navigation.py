@@ -56,7 +56,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--seeds', type=int, nargs='+', required=True)
     args = parser.parse_args()
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     training_bytes = args.train.read_bytes()
     training = json.loads(training_bytes)
     model = freeze_model(training, args.seeds, raw)

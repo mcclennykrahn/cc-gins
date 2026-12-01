@@ -23,7 +23,7 @@ def main():
     parser.add_argument('output', type=Path)
     parser.add_argument('seeds', nargs='+', type=int)
     args = parser.parse_args()
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     t_start = raw['metrics']['t_start']
     result = {'config': raw, 'rows': []}
     for seed in args.seeds:

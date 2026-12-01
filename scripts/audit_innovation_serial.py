@@ -67,7 +67,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         ap.error('duplicate seeds')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_innovation_serial', config=raw, rows=[],
                   scope='Paired MP ablation; uncentered serial moments, no iid significance or parameter promotion.')
     for seed in args.seeds:

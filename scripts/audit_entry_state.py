@@ -101,7 +101,7 @@ def verify_prefix(native, altered, start):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--config', default='configs/example_sim.yaml')
+    parser.add_argument('--config', default='configs/example_sim_white.yaml')
     parser.add_argument('--seeds', type=int, nargs='+', default=[900, 110001, 110002])
     parser.add_argument('--arms', nargs='+', choices=list(ARMS), default=list(ARMS))
     args = parser.parse_args()

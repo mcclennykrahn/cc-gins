@@ -41,7 +41,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         parser.error('duplicate scenario seeds')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_segment_ensemble', config=raw, rows=[],
         production_changed=False,
         scope='Independent scenario seeds and init_seed=seed+1000000; truth-relative initialization remains optimistic. Min/median/max are descriptive, not confidence or tail bounds.')

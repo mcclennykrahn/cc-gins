@@ -42,7 +42,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         ap.error('duplicate seeds are not independent runs')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_checkpoint_consistency', config=raw,
                   scope='Independent trajectory/sensor/alignment runs; paired models are dependent. Ideal Gaussian intervals are diagnostic references, not proof of consistency or tail gates.', rows=[])
     for seed in args.seeds:

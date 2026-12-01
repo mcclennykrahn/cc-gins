@@ -29,7 +29,7 @@ def main():
     parser.add_argument('--out', required=True, type=Path)
     parser.add_argument('--seeds', required=True, nargs='+', type=int)
     args = parser.parse_args()
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     rows = []
     for seed in args.seeds:
         truth, imu, gnss, _, _ = _build_inputs(raw, seed_override=seed)

@@ -54,7 +54,7 @@ def main():
     parser.add_argument('--seeds', nargs='+', type=int, default=[900, 91001, 91002, 91003, 91004])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, scoring_start=30., online_filter_changed=False, rows=[])
     for seed in args.seeds:
         result['rows'].append(measure(raw, seed))

@@ -61,7 +61,7 @@ def summarize_crossed(rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, required=True)
-    parser.add_argument('--config', default='configs/example_sim.yaml')
+    parser.add_argument('--config', default='configs/example_sim_white.yaml')
     parser.add_argument('--seeds', type=int, nargs='+', default=[900, 112001, 112002])
     parser.add_argument('--init-seeds', type=int, nargs='+', default=[0, 112101, 112102])
     args = parser.parse_args()

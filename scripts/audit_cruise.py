@@ -53,7 +53,7 @@ def main():
     parser.add_argument('--seeds', type=int, nargs='+', default=[900, 174001, 174002])
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     cfg = _filter_config(raw)
     # This control's inverse mechanization is explicitly flat/nonrotating.
     earth = flat_earth(cfg)

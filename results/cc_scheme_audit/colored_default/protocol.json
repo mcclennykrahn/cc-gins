@@ -1,0 +1,6 @@
+{"stage": "colored_default",
+ "change": "configs/example_sim.yaml filter.gnss_colored: true; legacy frozen as configs/example_sim_white.yaml; scripts reproducing committed evidence re-pointed to the legacy file; Config.gnss_colored library default unchanged (False)",
+ "old_seed900_baseline": {"config": "configs/example_sim_white.yaml", "available": 0.887, "gap_60_90": 1.488, "gap_120_180": 11.016, "overall": 7.019, "max": 27.684, "anees": 2.189},
+ "new_seed900_baseline": {"config": "configs/example_sim.yaml", "available": 0.867, "gap_60_90": 1.612, "gap_120_180": 11.057, "overall": 7.049, "max": 27.844, "anees": 1.008},
+ "evidence": ["cli_white/metrics.json", "cli_colored/metrics.json", "dev.json", "heldout_993.json"],
+ "heldout_note": "993001-040 was used in the earlier colored_gnss stage; this stage regenerates the decision evidence, it does not claim a fresh confirmation"}

@@ -58,7 +58,7 @@ def _seed_row(args):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument('--config', default='configs/example_sim.yaml')
+    ap.add_argument('--config', default='configs/example_sim_white.yaml')
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--jobs', type=int, default=8)
     ap.add_argument('seeds', nargs='+', type=int)

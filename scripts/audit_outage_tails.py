@@ -66,7 +66,7 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_independent_outage_tails', config=raw,
         scenario_seeds=list(SEEDS), init_seed_rule='seed+1000000', targets=TARGETS,
         production_changed=False, rows=[],

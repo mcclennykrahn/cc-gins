@@ -40,7 +40,7 @@ def main():
     args = ap.parse_args()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_multipath_calibration', config=raw,
                   scope='Diagnostic model ablation, not a promoted filter; paired initializations reuse sensors; time samples correlated.', rows=[])
     for seed in args.seeds:

@@ -30,6 +30,7 @@ filter:
   monitor: none         # none | single | dual
   adaptive_r: false
   aci: false
+  gnss_colored: true    # Gauss-Markov GNSS error states (mp_sigma, mp_tau); default since cc_scheme_audit/colored_default
 
 # Optional: learned pseudo-measurements (requires results/motionnet.pt).
 # learning:

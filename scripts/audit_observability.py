@@ -90,7 +90,7 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--seeds', type=int, nargs='+', default=[900, 68433, 68434, 68435, 68436])
     args = parser.parse_args()
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     cfg = _filter_config(raw)
     result = dict(config=raw, bias_coordinates=['bg_x', 'bg_y', 'bg_z', 'ba_x', 'ba_y', 'ba_z'],
                   weakest_bias_direction_coordinates='standardized: multiply each component by bias_scale_si',

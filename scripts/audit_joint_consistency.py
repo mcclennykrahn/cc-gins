@@ -72,7 +72,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         parser.error('duplicate seeds are not independent runs')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(candidate_id='scheme_joint_consistency', config=raw, scope=__doc__,
                   coordinates='Log(X_true X_est^-1), additive body biases, SI', rows=[])
     for seed in args.seeds:

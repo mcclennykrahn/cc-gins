@@ -39,7 +39,7 @@ def main():
     if len(set(args.seeds)) != len(args.seeds):
         ap.error('duplicate seeds are not independent runs')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, rows=[],
                   design='Each withheld checkpoint uses a replay with only its associated return fix omitted.')
     dest = args.out / 'recovery.json'

@@ -32,5 +32,6 @@
   "scorable_rule": "sensor startup accepted at or before metrics.t_start (30 s); later acceptance/refusal reported as unavailable, never dropped",
   "startup_parameters": "ccgins.startup.StartupConfig defaults (deadline 60 s, min speed 3 m/s, course window 5 s, static >= 2 s)",
   "post_heldout_changes": "(a) steady-moving leveling fallback rewritten (quadratic GNSS acceleration bound, net-rotation turn test, a/g tilt sigma); (b) p0_bias validation moved before startup; (c) attitude chain now built from sample 0 so a course window starting before the leveling anchor cannot index backwards. (a),(b) are not exercised by any of the 56 runs (all leveled on a static prefix); (c) is a re-association of the same products. dev.json/heldout.json were regenerated with the final code: max |delta rmse_h| 4e-12 m vs the frozen-design run, summaries byte-identical. No parameter changed after the held-out run.",
-  "default": "Config.startup stays 'warm'; 'sensor' is opt-in"
+  "default": "Config.startup stays 'warm'; 'sensor' is opt-in",
+  "config_note": "Produced before stage colored_default with the white-noise reference config, now frozen as configs/example_sim_white.yaml (scripts/experiment_startup.py defaults to it)."
 }

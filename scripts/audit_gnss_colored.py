@@ -30,7 +30,7 @@ def main():
     if args.draws < 2:
         ap.error('--draws must be at least 2')
     args.out.mkdir(parents=True, exist_ok=True)
-    raw = load_config('configs/example_sim.yaml')
+    raw = load_config('configs/example_sim_white.yaml')
     result = dict(config=raw, draws=args.draws, monte_carlo_seed=97003,
                   scope='GNSS measurement residuals only; not innovations or online NEES', rows=[])
     for seed in args.seeds:
