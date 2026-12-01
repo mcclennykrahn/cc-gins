@@ -39,14 +39,15 @@ def scaled_spec(spec, m):
 def job(a):
     from ccgins import i2nav_scenarios as I
     from ccgins.pipeline import Config, run
-    name, fold, half, dur, first, m, calib = a
+    name, fold, half, dur, first, m, calib = a[:7]
+    gap = a[7] if len(a) > 7 else 60.0
     tr, te = I.fold_ranges(fold)
     seq = I.segment(name, *(tr if half == 'train' else te))
     I.enable_earth(seq)
     outs, s = [], first
     while s + dur <= seq.truth.t[-1] - 20.0:
         outs.append((s, dur))
-        s += dur + 60.0
+        s += dur + gap
     sc = I.make_scenario(seq, 0, outs)
     cfg = Config(filter='inekf', pseudo='nhc', init_seed=0, **I.REAL_CFG,
                  mount_py=tuple(calib['mount_py']), nhc_sigma=calib['nhc_sigma_eff'])
@@ -63,11 +64,11 @@ def stats(rows):
                 mean_nees2_over_2=float(np.mean(n2) / 2))
 
 
-def select(train_rows):
-    for m in GRID:
+def select(train_rows, grid=GRID):
+    for m in grid:
         if stats([r for r in train_rows if r['m'] == m])['cov95_end'] >= 0.95:
             return m
-    return GRID[-1]
+    return grid[-1]
 
 
 def main():
@@ -75,21 +76,25 @@ def main():
     ap.add_argument('--out', type=Path, required=True)
     ap.add_argument('--jobs', type=int, default=6)
     ap.add_argument('--imus', nargs='+', default=None)
+    ap.add_argument('--grid', type=float, nargs='+', default=list(GRID))
+    ap.add_argument('--firsts', type=float, nargs='+', default=list(FIRSTS))
+    ap.add_argument('--gap', type=float, default=60.0, help='RTK seconds between outages in one run')
     a = ap.parse_args()
+    grid = tuple(a.grid)
     from ccgins import i2nav_scenarios as I
     imus = a.imus or I.IMUS
     with ProcessPoolExecutor(a.jobs) as ex:
         calib = {k: c for k, c in ex.map(calib_job, [(n, f) for n in imus for f in 'AB'])}
-        jobs = [(n, f, h, d, fi, m, calib[(n, f)]) for n in imus for f in 'AB' for h in ('train', 'test')
-                for d in DURS for fi in FIRSTS for m in GRID]
+        jobs = [(n, f, h, d, fi, m, calib[(n, f)], a.gap) for n in imus for f in 'AB' for h in ('train', 'test')
+                for d in DURS for fi in a.firsts for m in grid]
         rows = [r for rr in ex.map(job, jobs) for r in rr]
     res = {}
     for n in imus:
         per_fold = {}
         for f in 'AB':
             tr = [r for r in rows if r['imu'] == n and r['fold'] == f and r['half'] == 'train']
-            per_fold[f] = dict(selected_m=select(tr),
-                               train_cov95_by_m={str(m): stats([r for r in tr if r['m'] == m])['cov95_end'] for m in GRID})
+            per_fold[f] = dict(selected_m=select(tr, grid),
+                               train_cov95_by_m={str(m): stats([r for r in tr if r['m'] == m])['cov95_end'] for m in grid})
         test = lambda m_of, d: stats([r for r in rows if r['imu'] == n and r['half'] == 'test' and r['duration'] == d
                                      and r['m'] == m_of(r['fold'])])
         res[n] = dict(per_fold=per_fold,
@@ -97,8 +102,8 @@ def main():
                                             calibrated=test(lambda f: per_fold[f]['selected_m'], d)) for d in DURS},
                       test_sensitivity_not_used_for_selection={
                           f'{d:g}s/m{m:g}': stats([r for r in rows if r['imu'] == n and r['half'] == 'test'
-                                                   and r['duration'] == d and r['m'] == m]) for d in DURS for m in GRID})
-    out = dict(scope=__doc__, grid=GRID, calibration={f'{k[0]}/{k[1]}': v for k, v in calib.items()},
+                                                   and r['duration'] == d and r['m'] == m]) for d in DURS for m in grid})
+    out = dict(scope=__doc__, grid=grid, firsts=a.firsts, gap=a.gap, calibration={f'{k[0]}/{k[1]}': v for k, v in calib.items()},
                results=res, rows=rows)
     a.out.parent.mkdir(parents=True, exist_ok=True)
     a.out.write_text(json.dumps(out, indent=1) + '\n')

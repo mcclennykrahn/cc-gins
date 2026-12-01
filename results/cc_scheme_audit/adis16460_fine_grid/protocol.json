@@ -1,0 +1,13 @@
+{
+  "stage": "adis16460_fine_grid",
+  "registered": "2026-12-01 (UTC-8), before any run with these layouts",
+  "question": "Where between m=2 and m=4 is the ADIS16460 noise-variance multiplier that makes outage-end uncertainty consistent, on outage layouts not used before?",
+  "imu": "ADIS16460",
+  "grid": [2.0, 2.5, 3.0, 3.5, 4.0],
+  "layout": "30 s and 60 s outages, first-outage offsets 65/95/125/155 s (previous: 50/80/110/140), 75 s of RTK between outages (previous: 60 s)",
+  "rule": "per time fold, on the TRAIN half only: smallest m whose pooled 30 s + 60 s outage-end cov95 >= 0.95 (same rule as real_imu_noise_calibration, finer grid); if none, largest",
+  "test": "other half, selected m per fold vs datasheet m=1 (run separately at the same layout) and vs the previous m=4",
+  "secondary": "mean 2D NEES/2 reported; not used for selection",
+  "command": "scripts/calibrate_real_imu_noise.py --imus ADIS16460 --grid 1 2 2.5 3 3.5 4 --firsts 65 95 125 155 --gap 75 (m=1 rows are reference only; selection restricted to the registered grid in analysis)",
+  "limits": "same single drive; layouts differ but the data overlap with the previous layout"
+}
