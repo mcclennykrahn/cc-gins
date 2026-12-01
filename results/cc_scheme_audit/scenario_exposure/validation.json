@@ -1,0 +1,30 @@
+{
+  "candidate_id": "scheme_exposure_1796060706074512150",
+  "new_work": true,
+  "legacy_budget_exact_equal": true,
+  "signed_trace_bytes_equal": true,
+  "checks": [
+    {
+      "seed": 900,
+      "signed_trace_sha256": "569f8b8377bb5fea8bd7566ffdfa0573d626e063c8d03c7ff99bac11d770d0e1",
+      "exposure_reproduced": true,
+      "independent_chord_integral": true
+    },
+    {
+      "seed": 180001,
+      "signed_trace_sha256": "e458dbd868583d6723a010b51e75e5347722de7fdaf01b594206608b4a4e213a",
+      "exposure_reproduced": true,
+      "independent_chord_integral": true
+    },
+    {
+      "seed": 180002,
+      "signed_trace_sha256": "6c8aef7ce7e8ce7945a433fc8b840f06fb160f888522457cc9fd26fe90c347de",
+      "exposure_reproduced": true,
+      "independent_chord_integral": true
+    }
+  ],
+  "production_changed": false,
+  "audit_complete": false,
+  "detection": "FAIL",
+  "confirmed_v08": false
+}

@@ -10,6 +10,7 @@ from ccgins.sim import G_NAV
 from ccgins.metrics import CHI2_2_95, unique_outage_labels
 from ccgins.timing import at_or_after, in_window, outage_end
 from scripts.audit_drift_prior import endpoint_prior
+from scripts.audit_exposure import exposure_budget
 
 
 def _scenario_end(t, t_start, scenario_end):
@@ -296,6 +297,7 @@ def main():
                 at_20mps=endpoint_prior(spec, ins['propagated_duration'], truth.dt, 20.))
             for ins in row['pure_ins_truth_initialized'] if ins['n_steps'] > 0]
         row['bins'] = time_bins(log.t, error, t_start, truth.t[-1])
+        row['scenario_exposure'] = exposure_budget(truth.t, truth.p, gs.outages, t_start)
         result['rows'].append(row)
         np.savetxt(out/f'errors_{seed}.csv', np.column_stack([log.t,error]),
                    delimiter=',', header='t,error_e,error_n,error_u', comments='')
