@@ -1,0 +1,14 @@
+{
+  "stage": "detection_guard_v2",
+  "registered": "2026-12-01 (UTC-8), before any run of these candidates",
+  "history": "v1 (detection_guard) froze guard_nhc_colored k=6 h=100 on validation 500-503 (passed), then FAILED on 900-909: seed 902 clean alarm at 73 s (also counted as a pre-attack alarm and miss for all three rates); fresh 996001-996010 passed 10/10 clean, 30/30 detected.",
+  "diagnosis": "post-test on seed 902: the CUSUM accumulates from the first fix, during the 30 s warm-up while the heading is still converging (yaw error 5.4 deg, sigma 2.6 deg at 30 s). g reached 26.9 > cusum_h/4 = 25 at the first scheduled reseed, so the guard was never reseeded; the stale dead-reckoned guard kept q ~10 and g climbed to 104.5 at 73 s. A reseed-deadlock caused by the warm-up transient, not an attack-like residual.",
+  "fix": "opt-in Config.monitor_arm_s: CUSUM accumulates only after monitor_arm_s; value fixed a priori at 30 s = the pipeline's existing warm-up_end convention (not tuned)",
+  "contamination": "the fix was motivated by a held-out (900-909) failure; a pass on 900-909 is therefore not clean evidence. The fresh 20-seed split 996011-996030 has never been run and is the uncontaminated test.",
+  "scenario": "ccgins.scenarios.make_scenario, 600 s, default GnssSpec, ramp from 300 s at 0.2/0.5/1.0 m/s (unchanged stage-2 definitions)",
+  "candidates": "structures {stage2_armed, guard_nhc_colored_armed} x cusum_k {3,6} x cusum_h {50,100,200}",
+  "selection": "validation 500-503 only; eligible = 0 clean alarms, 0 pre-attack alarms, 0 misses; rank as stage 2",
+  "test": "frozen candidate run once on 900-909 and once on fresh 996011-996030",
+  "gate": "DETECTION (v08_criteria.md) passes only if validation_pass and BOTH test splits have 0 clean alarms, 0 pre-attack alarms and 0 misses at every ramp rate; otherwise FAIL",
+  "not_claimed": "no false-alarm-rate guarantee; 10-20 clean 600 s runs per split is an engineering check; monitor is blind during the first 30 s"
+}

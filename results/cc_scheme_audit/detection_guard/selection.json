@@ -1,0 +1,205 @@
+{
+  "validation_seeds": [
+    500,
+    501,
+    502,
+    503
+  ],
+  "test_splits": {
+    "criteria_900_909": [
+      900,
+      901,
+      902,
+      903,
+      904,
+      905,
+      906,
+      907,
+      908,
+      909
+    ],
+    "fresh_996001_996010": [
+      996001,
+      996002,
+      996003,
+      996004,
+      996005,
+      996006,
+      996007,
+      996008,
+      996009,
+      996010
+    ]
+  },
+  "candidates": [
+    {
+      "structure": "stage2",
+      "cusum_k": 3.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "stage2",
+      "cusum_k": 3.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "stage2",
+      "cusum_k": 3.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "stage2",
+      "cusum_k": 6.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "stage2",
+      "cusum_k": 6.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "stage2",
+      "cusum_k": 6.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 3.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 3.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 3.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 6.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 6.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "guard_nhc_colored",
+      "cusum_k": 6.0,
+      "cusum_h": 200.0
+    }
+  ],
+  "structures": {
+    "stage2": {},
+    "guard_nhc_colored": {
+      "guard_forward": "nhc",
+      "gnss_colored": true
+    }
+  },
+  "base": {
+    "filter": "inekf",
+    "pseudo": "hybrid",
+    "corr_scale": [
+      38.02,
+      61.09,
+      39.1
+    ],
+    "aci": true,
+    "aci_gamma": 0.05,
+    "aci_window": 100,
+    "hybrid_max_kappa": 10.0,
+    "hybrid_bias_z": 4.0,
+    "hybrid_bias_latch": true,
+    "monitor": "dual",
+    "dr_reset_period": 30.0,
+    "recovery_epochs": 0
+  },
+  "duration_s": 600,
+  "onset_s": 300,
+  "rates": [
+    0.0,
+    0.2,
+    0.5,
+    1.0
+  ],
+  "acceptance": "zero clean alarms, zero pre-attack alarms, all attacks detected after onset; each split separately",
+  "ranking": "passing first; then clean+pre-attack alarms, misses, total detected delay; grid order ties",
+  "validation_pass": true,
+  "frozen_candidate": {
+    "structure": "guard_nhc_colored",
+    "cusum_k": 6.0,
+    "cusum_h": 100.0
+  },
+  "frozen_config": {
+    "filter": "inekf",
+    "pseudo": "hybrid",
+    "hybrid_max_std": 1000000000.0,
+    "hybrid_max_kappa": 10.0,
+    "hybrid_bias_z": 4.0,
+    "hybrid_bias_window": 100,
+    "hybrid_bias_min": 30,
+    "hybrid_bias_latch": true,
+    "nhc_sigma": 0.1,
+    "nhc_vertical_sigma": null,
+    "pseudo_every": 10,
+    "corr_scale": [
+      38.02,
+      61.09,
+      39.1
+    ],
+    "aci": true,
+    "aci_alpha": 0.05,
+    "aci_gamma": 0.05,
+    "aci_window": 100,
+    "aci_beta": 2.0,
+    "aci_t_ref": 60.0,
+    "gnss_aci": false,
+    "gnss_gate": 16.26623619623813,
+    "max_consecutive_rejects": 5,
+    "monitor": "dual",
+    "cusum_k": 6.0,
+    "cusum_h": 100.0,
+    "recovery_epochs": 0,
+    "recovery_q": 3.0,
+    "guard_ref_health": false,
+    "guard_ref_max_age": 1.5,
+    "dr_reset_period": 30.0,
+    "guard_forward": "nhc",
+    "exclude_on_alarm": true,
+    "init_seed": 0,
+    "use_epoch_sigma": false,
+    "gnss_colored": true,
+    "wheel_scale_state": false,
+    "wheel_scale_sigma": 0.01,
+    "wheel_scale_rw": 1e-05,
+    "gnss_sigma_floor": 0.0,
+    "robust_gnss_delta": null,
+    "adaptive_r": false,
+    "mount_py": null,
+    "p0_bias": null,
+    "baseline_range_start_s": 0.0,
+    "baseline_range_anchor": null,
+    "earth_rate_enu": null,
+    "local_gravity": null,
+    "zupt": false,
+    "zupt_require_gnss_stop": true,
+    "zupt_accel_var": null,
+    "zupt_gyro_var": null,
+    "zupt_odometry_stop": false,
+    "zupt_odometry_window_s": 0.0,
+    "zaru": false,
+    "speed_scheduled_q": false,
+    "zupt_sigma": 0.05,
+    "motion_every": 10,
+    "label": "",
+    "startup": "warm"
+  },
+  "checkpoint_sha256": "e2495238df1cf3093155f26cec929d2341f03abb489f04b8acb9dd6a9f515445",
+  "evaluator_sha256": "d532f5a8f8cefee44934b12837804f086e3d9200c45883aadb5eb252e8425337",
+  "protocol_sha256": "5f407cecb1027bda0a313db98970dd3c8e297babed6fbd2ff441f81ac8e0d735",
+  "held_out_used_for_selection": false
+}

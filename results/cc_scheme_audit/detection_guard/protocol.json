@@ -1,0 +1,12 @@
+{
+  "stage": "detection_guard",
+  "registered": "2026-11-30, before any attack run of these candidates",
+  "question": "Does a guard that does not dead-reckon on the learned forward channel (and models colored GNSS error) remove the clean false alarms that fail the DETECTION gate, while still detecting the stage-2 ramps?",
+  "diagnosis_basis": "validation seeds 500-503 clean runs only (H0 statistic traces); no test seed inspected",
+  "scenario": "ccgins.scenarios.make_scenario, 600 s, default GnssSpec, ramp from 300 s at 0.2/0.5/1.0 m/s (unchanged stage-2 definitions)",
+  "candidates": "structures {stage2, guard_nhc_colored} x cusum_k {3,6} x cusum_h {50,100,200}",
+  "selection": "validation 500-503 only; eligible = 0 clean alarms, 0 pre-attack alarms, 0 misses; rank as stage 2",
+  "test": "frozen candidate run once on 900-909 (criteria split) and once on fresh 996001-996010",
+  "gate": "DETECTION passes only if validation_pass and both test splits pass; otherwise it stays FAIL",
+  "not_claimed": "no false-alarm-rate guarantee; 10 clean runs per split is an engineering check"
+}

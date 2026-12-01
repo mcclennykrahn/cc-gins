@@ -65,6 +65,16 @@ class Config:
     guard_ref_health: bool = False
     guard_ref_max_age: float = 1.5
     dr_reset_period: float = 30.0
+    # opt-in: what forward-velocity aiding the dual-monitor guard B dead-reckons with.
+    # "shared" (default, historical) feeds B the same learned forward channel as A;
+    # "nhc" gives B only the fixed lateral/vertical NHC, so the integrity reference
+    # does not inherit the learned channel's time-correlated (unmodelled) error.
+    guard_forward: str = "shared"
+    # opt-in: seconds after the navigation start before the CUSUM accumulates (q is still
+    # logged). 0 = historical (accumulate from the first fix). Prevents the warm-up
+    # convergence transient from pre-loading g; with g >= cusum_h/4 the guard is never
+    # reseeded, so a stale DR guard can then latch a false alarm on a clean run.
+    monitor_arm_s: float = 0.0
     exclude_on_alarm: bool = True
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
@@ -323,6 +333,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     n = len(truth.t)
     dt = truth.dt
 
+    if not np.isfinite(cfg.monitor_arm_s) or cfg.monitor_arm_s < 0:
+        raise ValueError("monitor_arm_s must be finite and nonnegative")
+    if cfg.guard_forward not in ("shared", "nhc"):
+        raise ValueError("guard_forward must be 'shared' or 'nhc'")
     if cfg.zaru and not cfg.zupt:
         raise ValueError("zaru rides on accepted ZUPTs; enable zupt")
     if not np.isfinite(cfg.zupt_odometry_window_s) or cfg.zupt_odometry_window_s < 0:
@@ -530,7 +544,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                             vfb *= float(cfg.corr_scale[0])
                         zzB = np.array([mb[0], 0., 0.])
                         vvB = np.r_[vfb[0], nhc_var]
-                    B.update(zzB[sel] - hB[sel], HB[sel], np.diag(vvB[sel]))
+                    selB = [c for c in sel if c != 0] if cfg.guard_forward == "nhc" else sel
+                    B.update(zzB[selB] - hB[selB], HB[selB], np.diag(vvB[selB]))
             elif ok:
                 h, H = bvm(A, chans)
                 healthy_ref = (tau < 1.5) and (t > warmup_end) and (not cus.alarm) and ref_ok
@@ -556,7 +571,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     if cfg.corr_scale is not None and cfg.pseudo == "learned_vel":
                         var_eff = var_eff * np.asarray(cfg.corr_scale, float)
                     A.update(z - h, H, np.diag(var_eff))
-                    if B is not None:
+                    if B is not None and cfg.guard_forward == "nhc":
+                        hB, HB = bvm(B, (1, 2))
+                        B.update(-hB, HB, np.diag(nhc_var))
+                    elif B is not None:
                         hB, HB = bvm(B, chans)
                         zB, varB = z, var_eff
                         if guard_prediction is not None:
@@ -601,7 +619,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     q = np.nan
                 was = cus.alarm
                 if cfg.monitor != "none":
-                    cus.step(q)
+                    if t - start_time >= cfg.monitor_arm_s:
+                        cus.step(q)
                     if was and not cus.alarm:
                         recovery_times.append(float(t))
                     if cus.alarm and alarm_time is None:

@@ -1,0 +1,219 @@
+{
+  "validation_seeds": [
+    500,
+    501,
+    502,
+    503
+  ],
+  "test_splits": {
+    "criteria_900_909": [
+      900,
+      901,
+      902,
+      903,
+      904,
+      905,
+      906,
+      907,
+      908,
+      909
+    ],
+    "fresh_996011_996030": [
+      996011,
+      996012,
+      996013,
+      996014,
+      996015,
+      996016,
+      996017,
+      996018,
+      996019,
+      996020,
+      996021,
+      996022,
+      996023,
+      996024,
+      996025,
+      996026,
+      996027,
+      996028,
+      996029,
+      996030
+    ]
+  },
+  "candidates": [
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "stage2_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 3.0,
+      "cusum_h": 200.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 50.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 100.0
+    },
+    {
+      "structure": "guard_nhc_colored_armed",
+      "cusum_k": 6.0,
+      "cusum_h": 200.0
+    }
+  ],
+  "structures": {
+    "stage2_armed": {
+      "monitor_arm_s": 30.0
+    },
+    "guard_nhc_colored_armed": {
+      "guard_forward": "nhc",
+      "gnss_colored": true,
+      "monitor_arm_s": 30.0
+    }
+  },
+  "base": {
+    "filter": "inekf",
+    "pseudo": "hybrid",
+    "corr_scale": [
+      38.02,
+      61.09,
+      39.1
+    ],
+    "aci": true,
+    "aci_gamma": 0.05,
+    "aci_window": 100,
+    "hybrid_max_kappa": 10.0,
+    "hybrid_bias_z": 4.0,
+    "hybrid_bias_latch": true,
+    "monitor": "dual",
+    "dr_reset_period": 30.0,
+    "recovery_epochs": 0
+  },
+  "duration_s": 600,
+  "onset_s": 300,
+  "rates": [
+    0.0,
+    0.2,
+    0.5,
+    1.0
+  ],
+  "acceptance": "zero clean alarms, zero pre-attack alarms, all attacks detected after onset; each split separately",
+  "ranking": "passing first; then clean+pre-attack alarms, misses, total detected delay; grid order ties",
+  "validation_pass": true,
+  "frozen_candidate": {
+    "structure": "guard_nhc_colored_armed",
+    "cusum_k": 6.0,
+    "cusum_h": 100.0
+  },
+  "frozen_config": {
+    "filter": "inekf",
+    "pseudo": "hybrid",
+    "hybrid_max_std": 1000000000.0,
+    "hybrid_max_kappa": 10.0,
+    "hybrid_bias_z": 4.0,
+    "hybrid_bias_window": 100,
+    "hybrid_bias_min": 30,
+    "hybrid_bias_latch": true,
+    "nhc_sigma": 0.1,
+    "nhc_vertical_sigma": null,
+    "pseudo_every": 10,
+    "corr_scale": [
+      38.02,
+      61.09,
+      39.1
+    ],
+    "aci": true,
+    "aci_alpha": 0.05,
+    "aci_gamma": 0.05,
+    "aci_window": 100,
+    "aci_beta": 2.0,
+    "aci_t_ref": 60.0,
+    "gnss_aci": false,
+    "gnss_gate": 16.26623619623813,
+    "max_consecutive_rejects": 5,
+    "monitor": "dual",
+    "cusum_k": 6.0,
+    "cusum_h": 100.0,
+    "recovery_epochs": 0,
+    "recovery_q": 3.0,
+    "guard_ref_health": false,
+    "guard_ref_max_age": 1.5,
+    "dr_reset_period": 30.0,
+    "guard_forward": "nhc",
+    "monitor_arm_s": 30.0,
+    "exclude_on_alarm": true,
+    "init_seed": 0,
+    "use_epoch_sigma": false,
+    "gnss_colored": true,
+    "wheel_scale_state": false,
+    "wheel_scale_sigma": 0.01,
+    "wheel_scale_rw": 1e-05,
+    "gnss_sigma_floor": 0.0,
+    "robust_gnss_delta": null,
+    "adaptive_r": false,
+    "mount_py": null,
+    "p0_bias": null,
+    "baseline_range_start_s": 0.0,
+    "baseline_range_anchor": null,
+    "earth_rate_enu": null,
+    "local_gravity": null,
+    "zupt": false,
+    "zupt_require_gnss_stop": true,
+    "zupt_accel_var": null,
+    "zupt_gyro_var": null,
+    "zupt_odometry_stop": false,
+    "zupt_odometry_window_s": 0.0,
+    "zaru": false,
+    "speed_scheduled_q": false,
+    "zupt_sigma": 0.05,
+    "motion_every": 10,
+    "label": "",
+    "startup": "warm"
+  },
+  "checkpoint_sha256": "e2495238df1cf3093155f26cec929d2341f03abb489f04b8acb9dd6a9f515445",
+  "evaluator_sha256": "353504ff915f3c1c71b7cd47234dd94c77d7502903f27d97561e3005b7e24a74",
+  "protocol_sha256": "c40f767c4330e97f5c1178b4650589cec185ae15a6f514b5a73db4028f1de82b",
+  "held_out_used_for_selection": false
+}
