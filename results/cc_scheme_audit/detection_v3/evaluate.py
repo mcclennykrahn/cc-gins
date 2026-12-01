@@ -9,6 +9,7 @@ from concurrent.futures import ProcessPoolExecutor
 import hashlib
 import importlib.util
 import json
+import sys
 from pathlib import Path
 
 from ccgins.pipeline import Config
@@ -21,7 +22,9 @@ TEST = list(range(998501, 998531))
 
 def _v2():
     spec = importlib.util.spec_from_file_location('detection_v2_eval', V2)
-    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    m = importlib.util.module_from_spec(spec)
+    sys.modules['detection_v2_eval'] = m   # so ProcessPoolExecutor can pickle m.worker
+    spec.loader.exec_module(m)
     return m
 
 
