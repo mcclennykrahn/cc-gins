@@ -1,0 +1,13 @@
+{
+  "stage": "detection_v3",
+  "registered": "2026-12-01 (UTC-8). Written and committed BEFORE any v3 run. The owner ruled that DETECTION v2 (12b0d35) does NOT count for V0.8 (its fix was found after seeing 900-909 fail); v3 is a fresh one-shot confirmation.",
+  "frozen_config": "frozen_config.json in this directory = Config(**frozen_config, init_seed=seed). It is the v2 frozen candidate (guard_nhc_colored_armed: gnss_colored=True, guard_forward='nhc', monitor_arm_s=30, cusum_k=6, cusum_h=100, monitor='dual', pseudo='hybrid', etc.), copied byte-for-byte from detection_guard_v2/selection.json minus init_seed. No selection, no tuning in v3.",
+  "checkpoint": "results/motionnet.pt (sha256 recorded by evaluate.py and asserted at run time)",
+  "scenario_and_attack": "unchanged stage-2 definitions: ccgins.scenarios.make_scenario(seed, spoof_start=300 or None, spoof_rate), 600 s, default noise; rates 0 (clean), 0.2, 0.5, 1.0 m/s GNSS ramp from 300 s",
+  "test_seeds": "998501-998530 (30 seeds). Chosen for v3 and recorded here before running; a repository-wide search (ccgins-direct, cc-gins, ccgins-v08) found no prior use of any 9985xx value.",
+  "validation_check": "the same frozen config is also run on validation seeds 500-503 (the v08_criteria selection set) and must pass; these seeds were already run in v2 and are NOT new evidence",
+  "pass_criteria": "same as docs/v08_criteria.md DETECTION / v2 gate: on 998501-998530, 0 clean alarms (30 clean 600 s runs), 0 pre-attack alarms (alarm before 300 s in any attacked run), 0 misses (every attacked run alarms at or after 300 s, within the 600 s run) at EVERY ramp rate; and the validation check passes. Report clean alarm counts, exposure, delays and misses separately. Any single failure = DETECTION FAIL.",
+  "one_shot": "evaluate.py runs once and refuses to overwrite metrics.json; no code, config or criterion changes after seeing results. Any later fix would need a v4 protocol on new seeds.",
+  "decision": "a PASS only makes confirmed_v08 eligible for the owner's decision; this stage never sets confirmed_v08",
+  "not_claimed": "no false-alarm-rate guarantee (30 clean runs = 18000 s exposure); monitor blind during first 30 s; simulated attacks only"
+}
