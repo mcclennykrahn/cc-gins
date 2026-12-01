@@ -3,6 +3,9 @@
 Error-state ordering (15): [rot(3), vel(3), pos(3), gyro bias(3), accel bias(3)].
   ESKF : R = R_hat Exp(dtheta), v = v_hat + dv, p = p_hat + dp           (body-frame attitude error)
   InEKF: X = Exp_SE23(xi) X_hat (right-invariant), biases additive ("imperfect" InEKF)
+Optional (``enable_colored_gnss``): three additive first-order Gauss-Markov GNSS error states
+(ENU, metres) appended as states 15..17, so time-correlated receiver error (multipath) is
+estimated instead of being treated as white measurement noise.
 """
 from __future__ import annotations
 
@@ -85,6 +88,37 @@ class NavFilter:
         self.P = np.array(P0, float)
         self.noise = noise
         self.earth = copy.deepcopy(EARTH if earth is None else earth)
+        self.cg = np.zeros(0)        # colored GNSS error estimate (empty = disabled)
+        self.cg_sigma = None
+        self.cg_tau = None
+
+    def enable_colored_gnss(self, sigma, tau):
+        """Augment with 3 Gauss-Markov GNSS error states (std ``sigma`` m, time constant ``tau`` s).
+
+        Prior: zero mean, stationary variance. Horizontal and vertical share sigma/tau here;
+        pass a length-3 sigma for per-axis values. The white part of the GNSS error stays in R.
+        """
+        if self.cg.size or self.P.shape != (15, 15):
+            raise ValueError("colored GNSS states require an unaugmented 15-state filter")
+        sigma = np.broadcast_to(np.asarray(sigma, float), (3,)).copy()
+        tau = float(tau)
+        if not np.isfinite(sigma).all() or np.any(sigma <= 0) or not np.isfinite(tau) or tau <= 0:
+            raise ValueError("colored GNSS requires finite positive sigma and tau")
+        n = self.P.shape[0]
+        P = np.zeros((n + 3, n + 3))
+        P[:n, :n] = self.P
+        P[n:, n:] = np.diag(sigma**2)
+        self.P = P
+        self.cg = np.zeros(3)
+        self.cg_sigma = sigma
+        self.cg_tau = tau
+
+    def _pad(self, H):
+        """Extend a core (k x 15) Jacobian with zero columns for augmented states."""
+        H = np.asarray(H, float)
+        if not self.cg.size or H.shape[1] != 15:
+            return H
+        return np.hstack([H, np.zeros((H.shape[0], self.cg.size))])
 
     def copy(self):
         return copy.deepcopy(self)
@@ -98,11 +132,24 @@ class NavFilter:
         Qc = np.diag(np.r_[np.full(3, self.noise.gyro**2), np.full(3, self.noise.accel**2),
                            np.full(3, self.noise.gyro_bias_rw**2), np.full(3, self.noise.accel_bias_rw**2)])
         Qd = G @ Qc @ G.T * dt
+        if self.cg.size:
+            # Exact discretization of the decoupled Gauss-Markov block.
+            a = np.exp(-dt / self.cg_tau)
+            n = self.P.shape[0]
+            Phi_a = np.eye(n)
+            Phi_a[:15, :15] = Phi
+            Phi_a[15:, 15:] = a * np.eye(3)
+            Qd_a = np.zeros((n, n))
+            Qd_a[:15, :15] = Qd
+            Qd_a[15:, 15:] = np.diag(self.cg_sigma**2 * (1.0 - a * a))
+            Phi, Qd = Phi_a, Qd_a
+            self.cg = a * self.cg
         self.P = Phi @ self.P @ Phi.T + Qd
         self.R, self.v, self.p = mechanize(self.R, self.v, self.p, w, f, dt, earth=self.earth)
 
     # ---------------- generic update ----------------
     def update(self, r, H, Rm, gate: float | None = None, force: bool = False) -> UpdateInfo:
+        H = self._pad(H)
         S = H @ self.P @ H.T + Rm
         Sinv = np.linalg.inv(S)
         nis = float(r @ Sinv @ r)
@@ -113,15 +160,26 @@ class NavFilter:
         IKH = np.eye(self.P.shape[0]) - K @ H
         posterior = IKH @ self.P @ IKH.T + K @ Rm @ K.T
         reset = self._reset_jacobian(dx)
+        if self.cg.size:
+            # Additive colored-GNSS states have an identity reset.
+            full = np.eye(self.P.shape[0])
+            full[:15, :15] = reset
+            reset = full
         self.P = reset @ posterior @ reset.T
         self.P = 0.5 * (self.P + self.P.T)
         self._inject(dx)
+        if self.cg.size:
+            self.cg = self.cg + dx[15:18]
         return UpdateInfo(nis, True, len(r))
 
     # ---------------- measurement models ----------------
     def gnss_model(self, lever):
         h = self.p + self.R @ lever
-        return h, self._H_gnss(lever)
+        H = self._pad(self._H_gnss(lever))
+        if self.cg.size:
+            h = h + self.cg
+            H[:, 15:18] = I3
+        return h, H
 
     def update_gnss(self, z, lever, Rm, gate=None, force=False, robust_delta=None):
         """Optional Huber weights on whitened innovations, with covariance inflation.
@@ -147,13 +205,13 @@ class NavFilter:
 
     def body_vel_model(self, channels=(0, 1, 2)):
         vb = self.R.T @ self.v
-        H = self._H_body_vel()
+        H = self._pad(self._H_body_vel())
         ch = list(channels)
         return vb[ch], H[ch]
 
     def pos_cov(self):
         """Covariance of the nav-frame position error p - p_hat."""
-        J = self._J_pos()
+        J = self._pad(self._J_pos())
         return J @ self.P @ J.T
 
     # to be implemented by subclasses

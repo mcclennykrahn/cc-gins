@@ -1,0 +1,11 @@
+{
+  "stage": "colored_gnss",
+  "question": "Does estimating the correlated (Gauss-Markov) GNSS error as 3 filter states, instead of treating it as white, improve long-outage accuracy or covariance consistency?",
+  "variant_frozen_before_heldout": "filter.gnss_colored=true; sigma/tau taken from GnssSpec.mp_sigma/mp_tau (0.5 m, 30 s) of the scenario sensor spec; stationary zero-mean prior; no parameter tuned",
+  "baseline": "filter.gnss_colored=false (historical production, unchanged)",
+  "config": "configs/example_sim.yaml (seed overridden), init_seed 0 for both variants",
+  "development_seeds": [900, 180001, 180002, 881001, 881002, 881003, 881004, 881005, 881006, 881007, 881008, 881009, 881010, 881011, 881012, 881013],
+  "heldout_seeds": "993001-993040 (40 drives; seed block unused anywhere in repo before this stage; evaluated once after the variant was frozen)",
+  "promotion_rule": "default stays false unless held-out pooled long-gap and overall H RMSE improve; consistency gains reported separately",
+  "prior_related_work": "docs/scheme_multipath_state_audit.md (3-seed script-only experiment with privileged zero-initial-multipath prior; default promotion rejected). This stage uses a deployable stationary prior, production/stream integration and 56 drives; it does not change the default."
+}

@@ -69,6 +69,9 @@ class Config:
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
     use_epoch_sigma: bool = False
+    # opt-in: estimate time-correlated GNSS error (GnssSpec.mp_sigma / mp_tau Gauss-Markov) as
+    # three augmented filter states instead of treating it as white noise. False = historical.
+    gnss_colored: bool = False
     gnss_sigma_floor: float = 0.0
     # opt-in innovation-based R estimation (ccgins/adaptive.py); off = existing behaviour
     robust_gnss_delta: float | None = None  # Huber innovation threshold
@@ -276,6 +279,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     R0, v0, p0, P0 = initial_state(truth, cfg.init_seed, cfg.p0_bias)
     earth = cfg.earth_model()
     A = make_filter(cfg.filter, R0, v0, p0, P0, noise, earth=earth)
+    if cfg.gnss_colored:
+        A.enable_colored_gnss(gnss_spec.mp_sigma, gnss_spec.mp_tau)
     lever = gnss_spec.lever_arm
     Rm = np.diag(nominal_variances)
     adaptive = AdaptiveR(Rm) if cfg.adaptive_r else None

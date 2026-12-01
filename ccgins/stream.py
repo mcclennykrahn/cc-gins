@@ -57,7 +57,7 @@ class StreamingNavigator:
     def __init__(self, R, v, p, P0, noise: NoiseParams, kind: str = "inekf",
                  bg=None, ba=None, lever_arm=None, gate: float | None = None,
                  max_consecutive_rejects: int = 5, robust_gnss_delta=None, earth=None,
-                 motion_cfg=None, imu_spec=None, dt=None):
+                 motion_cfg=None, imu_spec=None, dt=None, colored_gnss=None):
         self.filter = make_filter(kind, R, v, p, P0, noise, bg=bg, ba=ba, earth=earth)
         self.lever_arm = np.zeros(3) if lever_arm is None else np.asarray(lever_arm, float)
         self.robust_gnss_delta = robust_gnss_delta
@@ -77,6 +77,12 @@ class StreamingNavigator:
                 self.cfg.baseline_range_anchor is not None):
             raise ValueError("streaming supports none/fixed NHC, without ACI, monitoring, adaptive R or range coupling")
         self.cfg.nhc_variances()
+        if self.cfg.gnss_colored:
+            if colored_gnss is None:
+                raise ValueError("gnss_colored requires colored_gnss=(mp_sigma, mp_tau)")
+            self.filter.enable_colored_gnss(*colored_gnss)
+        elif colored_gnss is not None:
+            raise ValueError("colored_gnss supplied but cfg.gnss_colored is False")
         if self.cfg.pseudo_every < 1:
             raise ValueError("positive pseudo cadence required")
         from .pipeline import mount_matrix
@@ -125,7 +131,9 @@ class StreamingNavigator:
                    gate=cfg.gnss_gate,
                    max_consecutive_rejects=cfg.max_consecutive_rejects,
                    robust_gnss_delta=cfg.robust_gnss_delta,
-                   earth=cfg.earth_model())
+                   earth=cfg.earth_model(),
+                   colored_gnss=((gnss_spec.mp_sigma, gnss_spec.mp_tau)
+                                 if cfg.gnss_colored else None))
 
     # ------------------------------------------------------------------ streaming API
     def push_imu(self, t: float, acc, gyro) -> None:
