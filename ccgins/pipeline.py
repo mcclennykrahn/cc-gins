@@ -97,6 +97,9 @@ class Config:
     zupt_odometry_stop: bool = False  # explicit independent wheel-zero confirmation
     zupt_odometry_window_s: float = 0.0  # >0: windowed statistical wheel-zero test
     zaru: bool = False  # yaw-axis zero angular-rate update with every accepted ZUPT
+    # Process noise with vibration evaluated at the filter's own speed estimate each step
+    # (causal), instead of the fixed 12 m/s nominal of NoiseParams.from_spec.
+    speed_scheduled_q: bool = False
     zupt_sigma: float = 0.05
     motion_every: int = 10
     label: str = ""
@@ -397,6 +400,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             attitude_window.append(roll_pitch(A.R))
             if B is not None:
                 guard_attitude_window.append(roll_pitch(B.R))
+        if cfg.speed_scheduled_q:
+            A.noise = NoiseParams.at_speed(imu_spec, float(np.linalg.norm(A.v)), dt=dt)
+            if B is not None:
+                B.noise = NoiseParams.at_speed(imu_spec, float(np.linalg.norm(B.v)), dt=dt)
         A.propagate(imu.gyro[k], imu.accel[k], dt)
         if B is not None:
             B.propagate(imu.gyro[k], imu.accel[k], dt)

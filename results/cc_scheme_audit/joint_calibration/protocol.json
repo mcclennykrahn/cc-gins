@@ -1,0 +1,7 @@
+{"stage": "joint_calibration",
+ "baseline": "configs/example_sim.yaml (colored GNSS default since 7c52cf3)",
+ "candidate": "Config.speed_scheduled_q = true: per-step IMU white-noise density with road vibration evaluated at the filter's own |v| (NoiseParams.at_speed), replacing the fixed 12 m/s nominal; the simulator's vibration noise is speed proportional (sim.py:213-214)",
+ "dev": {"calibration": "133001-133040 (init_seed = seed+200000), checkpoints every 10 s from 30 s", "accuracy": "900,180001,180002,881001-881013"},
+ "fresh_heldout": "999001-999040, never used, run once after freezing at commit f34b125 + this working tree (frozen before the run)",
+ "decision_rule_prestated": "promote to the reference default only if on the fresh set (a) pooled joint 95% coverage moves toward 0.95 in both phases and (b) pooled overall horizontal RMSE is not worse by more than 2%; otherwise keep opt-in and report",
+ "metrics": "per-block NEES/dim and 95% coverage of the invariant error (core 15x15 marginal), available vs outage; paired horizontal RMSE"}

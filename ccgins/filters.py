@@ -70,6 +70,18 @@ class NoiseParams:
         return cls(gyro=float(d["gyro"] + vib_g), accel=float(d["accel"] + vib_a),
                    gyro_bias_rw=d["gyro_bias_rw"], accel_bias_rw=d["accel_bias_rw"])
 
+    @classmethod
+    def at_speed(cls, spec, speed: float, dt: float = 0.01):
+        """Same density model as ``from_spec`` with vibration evaluated at ``speed`` (m/s).
+
+        The simulated (and physical road) vibration noise scales with speed, so a causal
+        speed-scheduled Q uses the filter's own speed estimate instead of a fixed 12 m/s.
+        """
+        speed = float(speed)
+        if not np.isfinite(speed) or speed < 0:
+            raise ValueError("finite nonnegative speed required")
+        return cls.from_spec(spec, vmax_eff=speed, dt=dt)
+
 
 @dataclass
 class UpdateInfo:
