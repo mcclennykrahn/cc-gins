@@ -1,0 +1,13 @@
+{
+  "stage": "divergence_refusal",
+  "registered": "2026-12-01 (UTC-8), after an exploration that used ONLY the train halves (NHC NIS, end error, predicted sigma); test halves never run with this script before",
+  "exploration_findings_train_only": "ICM20602 has 10/108 train outages with end error > 20 m (up to 147 m), all 60 s except one; other IMUs <= 1. NHC windowed NIS/2 is uninformative (~0.04-0.22 for divergent outages, healthy median 0.05). The same windows are fine on the other three IMUs (sensor-specific). The filter's predicted horizontal sigma at the end is 13-35 m for 9/10 divergent ICM outages vs a 60 s median of 5.8 m, but the filter is overconfident (end NEES up to 23).",
+  "alert_limit_m": 20.0,
+  "rule": "inside a GNSS outage, protection radius PL(t) = k * sqrt(chi2_2(0.999)) * sigma_max(t), sigma_max = sqrt(largest eigenvalue of the 2x2 horizontal position covariance). Output is REFUSED from the first 1 Hz epoch with PL >= AL until GNSS returns (latched).",
+  "events": "misleading epoch (MI) = not refused and horizontal error >= AL; MI outage = any MI epoch",
+  "selection": "per IMU, on the TRAIN halves of both folds pooled (30 s and 60 s): smallest k in {1, 1.5, 2, 3, 4, 6} with zero MI epochs; if none, k = 6 and reported as failing",
+  "test": "TEST halves (other half of each fold), run once: MI outages / epochs, outages refused, availability = fraction of outage epochs with output, for the selected k and for k = 1 (raw covariance)",
+  "success": "per IMU: zero MI outages on the test half with availability reported honestly; any MI on test = FAIL for that IMU",
+  "layout": "30 s and 60 s outages, offsets 50/80/110/140 s, 60 s RTK gap (field_outage_tails layout)",
+  "not_claimed": "not certified integrity; one drive; outages dependent; a covariance-based refusal can only catch divergences whose covariance grows"
+}

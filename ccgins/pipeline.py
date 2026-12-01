@@ -365,6 +365,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                 raise ValueError("odometry epochs must be unique and aligned to propagated IMU grid")
             odo_at[idx] = j
 
+    pseudo_trace = []
     heading_at = {}
     if heading is not None:
         # optional simulated heading sensor (ccgins.heading; separate configuration)
@@ -591,7 +592,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     var_eff = cal.effective_var(s2, out_t)
                     if cfg.corr_scale is not None and cfg.pseudo == "learned_vel":
                         var_eff = var_eff * np.asarray(cfg.corr_scale, float)
-                    A.update(z - h, H, np.diag(var_eff))
+                    info_ps = A.update(z - h, H, np.diag(var_eff))
+                    if log_covariance:
+                        # per-epoch pseudo-measurement innovation trace (diagnostics/monitors)
+                        pseudo_trace.append((float(t), float(info_ps.nis), *np.ravel(z - h).tolist()))
                     if B is not None and cfg.guard_forward == "nhc":
                         hB, HB = bvm(B, (1, 2))
                         B.update(-hB, HB, np.diag(nhc_var))
@@ -746,6 +750,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         extra={"recovery_times": recovery_times, "gnss_aci": gnss_cal_trace, "covariance": np.array(full_cov) if log_covariance else None,
                "bias_est": np.array(bias_est) if log_covariance else None,
                "rotation_est": np.array(rotation_est) if log_covariance else None,
+               "pseudo_trace": np.array(pseudo_trace) if log_covariance else None,
                "motion": motion, "range_alarm_time": range_alarm_time, "range_trace": range_trace,
                "fallback_frac": n_fallback / max(n_pseudo, 1), "vb_est": np.array(logs["vb"]),
                "since_gnss": np.array(logs["tg"]),

@@ -1,0 +1,209 @@
+{
+ "AL": 20.0,
+ "K_GRID": [
+  1.0,
+  1.5,
+  2.0,
+  3.0,
+  4.0,
+  6.0
+ ],
+ "per_imu": {
+  "ADIS16460": {
+   "k_selected": 1.5,
+   "train_zero_mi": true,
+   "train": {
+    "k": 1.5,
+    "outages": 108,
+    "refused": 35,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 2,
+    "bad_caught": 2,
+    "availability": 0.8898268398268399,
+    "median_lead_s": 11.0
+   },
+   "train_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 21,
+    "mi_outages": 1,
+    "mi_epochs": 4,
+    "bad_outages": 2,
+    "bad_caught": 1,
+    "availability": 0.9575757575757575,
+    "median_lead_s": 11.0
+   },
+   "test": {
+    "k": 1.5,
+    "outages": 108,
+    "refused": 36,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 2,
+    "bad_caught": 2,
+    "availability": 0.8911255411255411,
+    "median_lead_s": 10.5
+   },
+   "test_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 24,
+    "mi_outages": 1,
+    "mi_epochs": 4,
+    "bad_outages": 2,
+    "bad_caught": 1,
+    "availability": 0.9575757575757575,
+    "median_lead_s": 9.0
+   },
+   "test_pass": true
+  },
+  "ADIS16465": {
+   "k_selected": 1.0,
+   "train_zero_mi": true,
+   "train": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 0,
+    "bad_caught": 0,
+    "availability": 0.9785714285714285,
+    "median_lead_s": null
+   },
+   "train_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 0,
+    "bad_caught": 0,
+    "availability": 0.9785714285714285,
+    "median_lead_s": null
+   },
+   "test": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 0,
+    "bad_caught": 0,
+    "availability": 0.9785714285714285,
+    "median_lead_s": null
+   },
+   "test_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 0,
+    "bad_caught": 0,
+    "availability": 0.9785714285714285,
+    "median_lead_s": null
+   },
+   "test_pass": true
+  },
+  "ICM20602": {
+   "k_selected": 1.0,
+   "train_zero_mi": true,
+   "train": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 52,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 11,
+    "bad_caught": 11,
+    "availability": 0.7623376623376623,
+    "median_lead_s": 9.0
+   },
+   "train_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 52,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 11,
+    "bad_caught": 11,
+    "availability": 0.7623376623376623,
+    "median_lead_s": 9.0
+   },
+   "test": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 52,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 12,
+    "bad_caught": 12,
+    "availability": 0.7634199134199134,
+    "median_lead_s": 11.5
+   },
+   "test_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 52,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 12,
+    "bad_caught": 12,
+    "availability": 0.7634199134199134,
+    "median_lead_s": 11.5
+   },
+   "test_pass": true
+  },
+  "i300": {
+   "k_selected": 1.0,
+   "train_zero_mi": true,
+   "train": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 1,
+    "bad_caught": 1,
+    "availability": 0.9748917748917749,
+    "median_lead_s": 6.0
+   },
+   "train_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 15,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 1,
+    "bad_caught": 1,
+    "availability": 0.9748917748917749,
+    "median_lead_s": 6.0
+   },
+   "test": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 14,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 1,
+    "bad_caught": 1,
+    "availability": 0.9746753246753247,
+    "median_lead_s": 8.0
+   },
+   "test_k1": {
+    "k": 1.0,
+    "outages": 108,
+    "refused": 14,
+    "mi_outages": 0,
+    "mi_epochs": 0,
+    "bad_outages": 1,
+    "bad_caught": 1,
+    "availability": 0.9746753246753247,
+    "median_lead_s": 8.0
+   },
+   "test_pass": true
+  }
+ }
+}
