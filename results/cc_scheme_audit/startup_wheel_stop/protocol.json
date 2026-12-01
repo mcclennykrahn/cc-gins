@@ -1,0 +1,7 @@
+{"stage": "startup_wheel_stop",
+ "question": "Deployable chain: sensor-only startup (with refusal) + wheel + wheel-confirmed ZUPT + yaw ZARU + colored GNSS, vs the same config with the truth-perturbed warm start.",
+ "config": "configs/example_sim_wheel_stop.yaml", "variants": {"warm": {"startup": "warm"}, "sensor": {"startup": "sensor"}},
+ "frozen_at_commit": "7c52cf3 (no code change in this stage)",
+ "dev_seeds": "900, 180001, 180002, 881001-881013 (sanity only)",
+ "fresh_heldout": "998001-998040, never used before, run exactly once after freezing",
+ "scorable_rule": "sensor startup accepted at or before t_start=30 s; later acceptance/refusal reported as unavailable"}
