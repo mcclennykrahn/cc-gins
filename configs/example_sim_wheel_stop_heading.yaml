@@ -1,0 +1,66 @@
+# SEPARATE CONFIGURATION — example_sim_wheel_stop.yaml PLUS a SIMULATED dual-antenna GNSS
+# heading (ccgins/heading.py; valid only at valid GNSS epochs, dies in outages). Long-stop /
+# short-drive case (seed 993038). Results: results/cc_scheme_audit/heading_sensor.
+# Base: base scenario (configs/example_sim.yaml) PLUS a simulated
+# rear-axle wheel odometer. Not the base IMU+GNSS sensor set; report results separately.
+# Variant: + wheel-confirmed ZUPT and yaw-axis ZARU at stops (results/cc_scheme_audit/wheel_stop).
+# Run with:
+#   python -m ccgins.cli run --config configs/example_sim_wheel_stop_heading.yaml --out results/cli_wheel_stop_heading
+scenario:
+  seed: 900
+  duration: 180.0
+  dt: 0.01
+  vmax: 20.0
+
+imu:
+  gyro_arw: 0.3
+  accel_vrw: 0.1
+  gyro_bias_sigma: 30.0
+  accel_bias_sigma: 5.0
+
+gnss:
+  rate_hz: 1.0
+  sigma_h: 1.0
+  sigma_v: 2.0
+  mp_sigma: 0.5
+  mp_tau: 30.0
+  lever_arm: [0.5, 0.0, 1.2]
+  outages:
+    - {start: 60.0, duration: 30.0}
+    - {start: 120.0, duration: 60.0}
+
+# Simulated wheel-speed sensor (ccgins/wheel.py). Assumptions, not fitted to real wheels:
+# unknown 1% turn-on scale factor + slow random walk, slip proportional to forward
+# acceleration (unmodelled by the filter), 0.05 m/s white noise, 10 Hz, rear-axle lever arm.
+wheel:
+  rate_hz: 10.0
+  sigma: 0.05
+  scale_sigma: 0.01
+  scale_rw: 1.0e-5
+  slip_per_mps2: 0.003
+  lever_arm: [-1.2, 0.0, -0.4]
+
+# Simulated dual-antenna heading (assumptions, not a fitted receiver): 0.3 deg white,
+# 0.1 deg unmodelled constant mounting bias; the filter uses hypot(0.3, 0.1) deg.
+heading:
+  sigma_deg: 0.3
+  bias_sigma_deg: 0.1
+
+filter:
+  name: inekf
+  pseudo: nhc
+  monitor: none
+  adaptive_r: false
+  aci: false
+  wheel_scale_state: true   # estimate the wheel scale factor (required: 1% is otherwise harmful)
+  wheel_scale_sigma: 0.01
+  wheel_scale_rw: 1.0e-5
+  gnss_colored: true        # model the correlated GNSS error (keeps covariance consistent)
+  # Stop handling (physical: a stopped ground vehicle neither moves nor yaws).
+  zupt: true                    # IMU quiet detector ...
+  zupt_odometry_stop: true      # ... confirmed by the wheel (no GNSS needed, works in outages)
+  zupt_odometry_window_s: 1.0   # windowed statistical wheel-zero test (0.05 m/s encoder noise)
+  zaru: true                    # yaw-axis zero angular-rate update -> observes gyro-z bias
+
+metrics:
+  t_start: 30.0

@@ -264,7 +264,7 @@ def _gnss_variances(gnss, cfg):
 
 
 def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=None,
-        log_covariance=False, model=None) -> RunLog:
+        log_covariance=False, model=None, heading=None) -> RunLog:
     """pred: (idx, mu, var) learned predictions at pseudo epochs (IMU end index).
 
     GNSS rows must identify unique IMU grid epochs by index and timestamp.
@@ -362,6 +362,16 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             if idx < 1 or idx >= n or abs(truth.t[idx] - ot) > 1e-7 or idx in odo_at:
                 raise ValueError("odometry epochs must be unique and aligned to propagated IMU grid")
             odo_at[idx] = j
+
+    heading_at = {}
+    if heading is not None:
+        # optional simulated heading sensor (ccgins.heading; separate configuration)
+        for j, k in enumerate(np.asarray(heading.idx, int)):
+            if k < 1 or k >= n or abs(truth.t[k] - heading.t[j]) > 1e-7 or k in heading_at:
+                raise ValueError("heading epochs must be unique and aligned to propagated IMU grid")
+            heading_at[int(k)] = j
+        motion["heading_attempted"] = 0
+        motion["heading_accepted"] = 0
 
     pred_map = {}
     if pred is not None:
@@ -461,6 +471,15 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     if F is A:
                         motion['odometry_accepted'] += int(info.accepted)
                         odo_stop.observe(t, odometry.speed[j], odometry.sigma[j], info.accepted)
+
+        if kk in heading_at and heading.valid[heading_at[kk]]:
+            from .heading import heading_update
+            j = heading_at[kk]
+            motion['heading_attempted'] += 1
+            for F in ([A] if B is None else [A, B]):
+                info = heading_update(F, heading.yaw[j], heading.sigma, gate=float(chi2.ppf(.999, 1)))
+                if F is A:
+                    motion['heading_accepted'] += int(info.accepted)
 
         # On-path inference uses only propagated IMU samples, historical filter
         # roll/pitch, and CURRENT estimated biases applied to the trailing window.

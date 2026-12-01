@@ -1,0 +1,9 @@
+{
+  "stage": "heading_sensor",
+  "registered": "2026-12-01 (UTC-8), before the held-out run; only seed 993038 (dev, known hard case) was smoke-run",
+  "label": "SEPARATE CONFIGURATION: configs/example_sim_wheel_stop_heading.yaml = example_sim_wheel_stop.yaml + simulated dual-antenna heading (0.3 deg white + unmodelled 0.1 deg constant bias, valid only at valid GNSS epochs). Not the base IMU+GNSS system.",
+  "comparison": "paired, same seeds: wheel_stop vs wheel_stop_heading",
+  "seeds": "fresh 996101-996140 (never used) run once; named dev cases 900 and 993038 reported separately",
+  "metrics": "overall horizontal RMSE from t_start=30 s; end error of the 30 s and 60 s outages; ANEES_pos and coverage95_h",
+  "claim_rule": "report the paired median/mean change and win count; no default change"
+}

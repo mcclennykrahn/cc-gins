@@ -1,0 +1,90 @@
+{
+ "seeds": [
+  900,
+  993038
+ ],
+ "rows": [
+  {
+   "variant": "wheel_stop",
+   "seed": 900,
+   "rmse_h": 0.9085450626737445,
+   "end_err_outage_30s": 1.5807213573632226,
+   "end_err_outage_60s": 1.4434085148112383,
+   "anees_pos": 0.977651335444091,
+   "coverage95_h": 0.9826782145236509,
+   "heading_accepted": null
+  },
+  {
+   "variant": "wheel_stop_heading",
+   "seed": 900,
+   "rmse_h": 0.8437261307126839,
+   "end_err_outage_30s": 1.001982972667175,
+   "end_err_outage_60s": 1.52488051043415,
+   "anees_pos": 1.0453936749118486,
+   "coverage95_h": 1.0,
+   "heading_accepted": 90
+  },
+  {
+   "variant": "wheel_stop",
+   "seed": 993038,
+   "rmse_h": 4.768238348839462,
+   "end_err_outage_30s": 16.415036601390515,
+   "end_err_outage_60s": 1.1924325118327457,
+   "anees_pos": 0.8004979036838522,
+   "coverage95_h": 0.9993337774816788,
+   "heading_accepted": null
+  },
+  {
+   "variant": "wheel_stop_heading",
+   "seed": 993038,
+   "rmse_h": 1.033887703673944,
+   "end_err_outage_30s": 1.0499478046387087,
+   "end_err_outage_60s": 1.416911228373364,
+   "anees_pos": 0.9336930137934071,
+   "coverage95_h": 0.9960026648900733,
+   "heading_accepted": 90
+  }
+ ],
+ "summary": {
+  "rmse_h": {
+   "wheel_stop_mean": 2.8383917057566035,
+   "heading_mean": 0.938806917193314,
+   "wheel_stop_median": 2.8383917057566035,
+   "heading_median": 0.938806917193314,
+   "heading_lower": 2,
+   "n": 2
+  },
+  "end_err_outage_30s": {
+   "wheel_stop_mean": 8.99787897937687,
+   "heading_mean": 1.0259653886529418,
+   "wheel_stop_median": 8.99787897937687,
+   "heading_median": 1.0259653886529418,
+   "heading_lower": 2,
+   "n": 2
+  },
+  "end_err_outage_60s": {
+   "wheel_stop_mean": 1.317920513321992,
+   "heading_mean": 1.470895869403757,
+   "wheel_stop_median": 1.317920513321992,
+   "heading_median": 1.470895869403757,
+   "heading_lower": 0,
+   "n": 2
+  },
+  "anees_pos": {
+   "wheel_stop_mean": 0.8890746195639716,
+   "heading_mean": 0.9895433443526278,
+   "wheel_stop_median": 0.8890746195639716,
+   "heading_median": 0.9895433443526278,
+   "heading_lower": 0,
+   "n": 2
+  },
+  "coverage95_h": {
+   "wheel_stop_mean": 0.9910059960026649,
+   "heading_mean": 0.9980013324450366,
+   "wheel_stop_median": 0.9910059960026649,
+   "heading_median": 0.9980013324450366,
+   "heading_lower": 1,
+   "n": 2
+  }
+ }
+}

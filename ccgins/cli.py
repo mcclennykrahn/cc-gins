@@ -143,6 +143,19 @@ def _build_inputs(raw: dict, *, seed_override: int | None = None,
     return truth, imu, gnss, imu_spec, gnss_spec
 
 
+def _heading_input(raw: dict, truth, gnss, seed: int):
+    """Optional SEPARATE-CONFIGURATION simulated dual-antenna heading (``heading:`` section)."""
+    if raw.get("heading") is None:
+        return None
+    from .heading import HeadingSpec, simulate_heading
+    head_raw = dict(_as_mapping(raw["heading"], "heading"))
+    _unknown_keys(head_raw, {f.name for f in fields(HeadingSpec)}, "heading")
+    try:
+        return simulate_heading(truth, gnss, HeadingSpec(**head_raw), seed=seed)
+    except (TypeError, ValueError) as exc:
+        raise CliError(f"invalid heading section: {exc}") from exc
+
+
 def _wheel_input(raw: dict, truth, seed: int):
     """Optional SEPARATE-CONFIGURATION simulated wheel odometer (``wheel:`` section)."""
     if raw.get("wheel") is None:
@@ -343,6 +356,7 @@ def run_command(args: argparse.Namespace) -> int:
         pred = _predictions(raw, truth, imu, cfg, config_path)
         sim_seed = int(args.seed if args.seed is not None else _sim_config(raw).get("seed", 0))
         odometry = _wheel_input(raw, truth, sim_seed)
+        heading = _heading_input(raw, truth, gnss, sim_seed)
         t_start = float(_as_mapping(raw.get("metrics", {}), "metrics").get("t_start", 60.0))
         if t_start < 0:
             raise CliError("metrics.t_start must be non-negative")
@@ -352,7 +366,7 @@ def run_command(args: argparse.Namespace) -> int:
         log = run(truth, imu, gnss, imu_spec, gnss_spec, cfg,
                   model=pred if isinstance(pred, MotionNetTCN) else None,
                   pred=None if isinstance(pred, MotionNetTCN) else pred,
-                  odometry=odometry)
+                  odometry=odometry, heading=heading)
         wall_time_s = time.perf_counter() - t0
         metrics = _extend_metrics(log, gnss_spec.outages, t_start)
         metrics["runtime_total_s"] = wall_time_s
@@ -366,8 +380,10 @@ def run_command(args: argparse.Namespace) -> int:
             "n_imu": int(len(truth.t)),
             "n_gnss": int(len(gnss.t)),
             "outages": [[float(s), float(d)] for s, d in gnss_spec.outages],
-            "extra_sensors": ([] if odometry is None else
-                              ["simulated wheel odometer (separate configuration)"]),
+            "extra_sensors": (([] if odometry is None else
+                               ["simulated wheel odometer (separate configuration)"]) +
+                              ([] if heading is None else
+                               ["simulated dual-antenna heading (separate configuration)"])),
         }
 
         out_dir.mkdir(parents=True, exist_ok=True)
