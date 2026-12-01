@@ -1,0 +1,36 @@
+{
+  "stage": "sensor_startup",
+  "question": "Replace the truth-perturbed warm start with a deployable sensor-only coarse alignment with explicit refusal; measure accuracy/availability vs the warm start on identical sensor draws.",
+  "config": "configs/example_sim.yaml",
+  "variants": {
+    "warm": {
+      "startup": "warm"
+    },
+    "sensor": {
+      "startup": "sensor"
+    }
+  },
+  "dev_seeds": [
+    900,
+    180001,
+    180002,
+    881001,
+    881002,
+    881003,
+    881004,
+    881005,
+    881006,
+    881007,
+    881008,
+    881009,
+    881010,
+    881011,
+    881012,
+    881013
+  ],
+  "heldout_seeds": "995001-995040 (fresh; never used before this stage; evaluated after the design was frozen)",
+  "scorable_rule": "sensor startup accepted at or before metrics.t_start (30 s); later acceptance/refusal reported as unavailable, never dropped",
+  "startup_parameters": "ccgins.startup.StartupConfig defaults (deadline 60 s, min speed 3 m/s, course window 5 s, static >= 2 s)",
+  "post_heldout_changes": "(a) steady-moving leveling fallback rewritten (quadratic GNSS acceleration bound, net-rotation turn test, a/g tilt sigma); (b) p0_bias validation moved before startup; (c) attitude chain now built from sample 0 so a course window starting before the leveling anchor cannot index backwards. (a),(b) are not exercised by any of the 56 runs (all leveled on a static prefix); (c) is a re-association of the same products. dev.json/heldout.json were regenerated with the final code: max |delta rmse_h| 4e-12 m vs the frozen-design run, summaries byte-identical. No parameter changed after the held-out run.",
+  "default": "Config.startup stays 'warm'; 'sensor' is opt-in"
+}

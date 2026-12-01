@@ -98,6 +98,10 @@ class Config:
     zupt_sigma: float = 0.05
     motion_every: int = 10
     label: str = ""
+    # 'warm': synthetic truth-perturbed warm start (historical, simulation only).
+    # 'sensor': deployable sensor-only coarse alignment with refusal (ccgins.startup);
+    # navigation starts at the accepted GNSS epoch, or the run is refused.
+    startup: str = "warm"
 
     def earth_model(self) -> dict | None:
         """Resolve an explicit fixed local ENU Earth model, if configured."""
@@ -281,9 +285,24 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             h, H = C_vb @ h, C_vb @ H
         ch = list(ch)
         return h[ch], H[ch]
-    R0, v0, p0, P0 = initial_state(truth, cfg.init_seed, cfg.p0_bias)
     earth = cfg.earth_model()
-    A = make_filter(cfg.filter, R0, v0, p0, P0, noise, earth=earth)
+    k_start = 0
+    startup_info = {"mode": cfg.startup}
+    if cfg.startup == "warm":
+        R0, v0, p0, P0 = initial_state(truth, cfg.init_seed, cfg.p0_bias)
+        A = make_filter(cfg.filter, R0, v0, p0, P0, noise, earth=earth)
+    elif cfg.startup == "sensor":
+        if cfg.p0_bias is not None:
+            raise ValueError("p0_bias applies to the warm start only")
+        from .startup import sensor_startup
+        res = sensor_startup(imu, gnss, gnss_spec.lever_arm, imu_spec, gnss_spec, earth=earth)
+        startup_info.update(status=res.status, reason=res.reason, t=res.t, info=res.info)
+        if res.status != "ok":
+            return _refused_log(startup_info)
+        k_start = res.k
+        A = make_filter(cfg.filter, res.R, res.v, res.p, res.P0, noise, bg=res.bg, earth=earth)
+    else:
+        raise ValueError("startup must be 'warm' or 'sensor'")
     if cfg.gnss_colored:
         A.enable_colored_gnss(gnss_spec.mp_sigma, gnss_spec.mp_tau)
     if cfg.wheel_scale_state:
@@ -341,9 +360,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
 
     gnss_cal = GNSSACICalibrator(alpha=cfg.aci_alpha, gamma=cfg.aci_gamma, window=cfg.aci_window) if cfg.gnss_aci else None
     gnss_cal_trace = []
-    start_time = truth.t[0]
+    start_time = truth.t[k_start]
     warmup_end = start_time + 30.0
-    t_last_gnss = -np.inf
+    # The sensor startup already used the fix at k_start (not re-assimilated).
+    t_last_gnss = -np.inf if k_start == 0 else truth.t[k_start]
     rejects = 0
     cus = Cusum(cfg.cusum_k, cfg.cusum_h, recovery_epochs=cfg.recovery_epochs,
                 recovery_q=cfg.recovery_q)
@@ -365,7 +385,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
 
     attitude_window = deque(maxlen=WINDOW)
     guard_attitude_window = deque(maxlen=WINDOW)
-    for k in range(n - 1):
+    for k in range(k_start, n - 1):
         if model is not None:
             from .learning import roll_pitch
             attitude_window.append(roll_pitch(A.R))
@@ -674,5 +694,15 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                "since_gnss": np.array(logs["tg"]),
                "guard_ref_health": None if grh is None else grh.summary(),
                "guard_ref_fallback_epochs": guard_ref_fallbacks,
-               "guard_ref_first_fallback": guard_ref_first_fallback},
+               "guard_ref_first_fallback": guard_ref_first_fallback,
+               "startup": startup_info},
     )
+
+
+def _refused_log(startup_info) -> RunLog:
+    """Empty navigation history for a refused startup (no output is a valid answer)."""
+    z3, z33 = np.zeros((0, 3)), np.zeros((0, 3, 3))
+    return RunLog(t=np.zeros(0), p_est=z3, p_true=z3.copy(), P_pos=z33, v_est=z3.copy(),
+                  v_true=z3.copy(), gnss_t=np.zeros(0), stat_q=np.zeros(0), stat_g=np.zeros(0),
+                  alarm_time=None, kappa_hist=np.zeros(0), runtime_per_step_us=float("nan"),
+                  extra={"startup": startup_info, "motion": {}, "since_gnss": np.zeros(0)})

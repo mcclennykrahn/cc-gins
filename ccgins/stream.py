@@ -125,6 +125,8 @@ class StreamingNavigator:
         from .pipeline import Config, initial_state
 
         cfg = Config() if cfg is None else cfg
+        if cfg.startup != "warm":
+            raise ValueError("from_truth builds the synthetic warm start; sensor startup is batch-only")
         R0, v0, p0, P0 = initial_state(truth, cfg.init_seed, cfg.p0_bias)
         noise = NoiseParams.from_spec(imu_spec, dt=truth.dt)
         return cls(R0, v0, p0, P0, noise, kind=cfg.filter,
