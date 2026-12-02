@@ -1,0 +1,11 @@
+{
+  "status": "MID_AUDIT",
+  "concrete_blocker": null,
+  "remaining": [
+    "Wheel slow-slip and scale health; excitation observability",
+    "Sensor-only startup availability and refusal protocol",
+    "Joint consistency/HPL; matched-speed independent field tails",
+    "DETECTION FAIL; no V0.8 claim"
+  ],
+  "promotion": "none; existing scale-state option only assessed"
+}

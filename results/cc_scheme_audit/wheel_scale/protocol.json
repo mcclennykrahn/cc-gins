@@ -1,0 +1,23 @@
+{
+  "candidate_id": "wheel_scale_1796208664277607360",
+  "new_work": true,
+  "base_commit": "cfbe04e428bd2746eda3e262d0ee1365b0d53b88",
+  "config": "configs/example_sim.yaml",
+  "seeds": [
+    900,
+    999001,
+    999002
+  ],
+  "duration_s": 180,
+  "t_start_s": 30,
+  "arms": [
+    "uncalibrated",
+    "marginal_variance",
+    "calibrated_sensor_control",
+    "scale_state"
+  ],
+  "production_navigation_changed": false,
+  "promoted": false,
+  "DETECTION": "FAIL",
+  "confirmed_v08": false
+}

@@ -1,0 +1,101 @@
+{
+  "status": "PASS",
+  "rows": [
+    {
+      "seed": 900,
+      "arm": "uncalibrated",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 900,
+      "arm": "marginal_variance",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 900,
+      "arm": "calibrated_sensor_control",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 900,
+      "arm": "scale_state",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999001,
+      "arm": "uncalibrated",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999001,
+      "arm": "marginal_variance",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999001,
+      "arm": "calibrated_sensor_control",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999001,
+      "arm": "scale_state",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999002,
+      "arm": "uncalibrated",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999002,
+      "arm": "marginal_variance",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999002,
+      "arm": "calibrated_sensor_control",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    },
+    {
+      "seed": 999002,
+      "arm": "scale_state",
+      "segment_rmse_recomputed": true,
+      "coverage_recomputed": true,
+      "P_shape_spd": true,
+      "paired_measurements": true
+    }
+  ]
+}
