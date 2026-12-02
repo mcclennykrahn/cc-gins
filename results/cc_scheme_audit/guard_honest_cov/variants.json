@@ -1,0 +1,8 @@
+{
+ "base": {},
+ "b_leak0.1": {"guard_pitch_leak_deg": 0.1},
+ "a2_infl2": {"guard_reseed_inflate": 2.0, "guard_reseed_inflate_pos": true},
+ "a2_infl2+b_leak0.1": {"guard_reseed_inflate": 2.0, "guard_reseed_inflate_pos": true, "guard_pitch_leak_deg": 0.1},
+ "EXPL_b_leak0.2": {"guard_pitch_leak_deg": 0.2},
+ "EXPL_b_leak0.4": {"guard_pitch_leak_deg": 0.4}
+}
