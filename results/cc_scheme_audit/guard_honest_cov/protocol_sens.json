@@ -1,0 +1,16 @@
+{
+  "stage": "guard_honest_cov_sensitivity",
+  "kind": "EXPLORATORY sensitivity scan, NOT registered parameter selection, NOT a DETECTION v4",
+  "registered": "2026-12-01 evening UTC-8, committed on branch direct/guard-accel-optin BEFORE these runs",
+  "follows": "protocol.json + amendment_1; the rule-selected values remain b=0.1 deg and a2 c=2. This scan does not re-select or replace them.",
+  "grid": {
+    "EXPL_a2_infl2+b_leak0.2": {"guard_reseed_inflate": 2.0, "guard_reseed_inflate_pos": true, "guard_pitch_leak_deg": 0.2},
+    "EXPL_a2_infl2+b_leak0.3": {"guard_reseed_inflate": 2.0, "guard_reseed_inflate_pos": true, "guard_pitch_leak_deg": 0.3},
+    "EXPL_a2_infl2+b_leak0.4": {"guard_reseed_inflate": 2.0, "guard_reseed_inflate_pos": true, "guard_pitch_leak_deg": 0.4},
+    "EXPL_b_leak0.3": {"guard_pitch_leak_deg": 0.3}
+  },
+  "already_evaluated_for_comparison_only": ["base", "a2_infl2", "EXPL_b_leak0.2", "EXPL_b_leak0.4", "b_leak0.1", "a2_infl2+b_leak0.1"],
+  "seeds": "clean 997101-997124 and 998520 (25); attacks 997101-997124 at 0.2/0.5/1.0 m/s from 300 s (24). No 998501-530, no 998701+.",
+  "also": "diagnose the leftover 997121 clean false alarm under a2 (463 s) and compare the mechanism with 998520",
+  "not_claimed": "not for main; confirmed_v08 stays false; any v4 recommendation is advice only"
+}
