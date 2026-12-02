@@ -132,7 +132,7 @@ def test_quiet_translation_starts_without_waiting_for_future_motion():
     result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
     assert result.status == 'ok' and result.t <= 30.
     assert result.info['leveling'] == 'steady_moving'
-    assert result.info['static_prefix_s'] == 20.
+    assert result.info['static_prefix_s'] == result.t
     np.testing.assert_allclose(result.v, [10., 0., 0.], atol=1e-12)
     # Re-run with only data available at the accepted epoch (no future samples).
     imu_prefix = dataclasses.replace(imu, **{
@@ -146,9 +146,20 @@ def test_quiet_translation_starts_without_waiting_for_future_motion():
     assert prefix.status == 'ok' and prefix.t == result.t
     for name in ('R', 'v', 'p', 'bg', 'P0'):
         np.testing.assert_array_equal(getattr(result, name), getattr(prefix, name))
+    # Future acceleration used to change the static-prefix branch and delay
+    # this decision to 16 s, although all observations through 12 s agree.
+    future_accel = accel.copy()
+    future_accel[t >= 15., 0] = 1.
+    future = sensor_startup(dataclasses.replace(imu, accel=future_accel), gnss,
+                            np.zeros(3), ImuSpec(), GnssSpec())
+    assert future.status == result.status and future.t == result.t
+    assert future.info == result.info
+    for name in ('R', 'v', 'p', 'bg', 'P0'):
+        np.testing.assert_array_equal(getattr(result, name), getattr(future, name))
 
 
-def test_quiet_constant_acceleration_is_not_used_as_gravity():
+@pytest.mark.parametrize('fix_step,first_fix', [(100, 100), (50, 50), (100, 50)])
+def test_quiet_constant_acceleration_is_not_used_as_gravity(fix_step, first_fix):
     from ccgins.sim import ImuSpec, GnssSpec
     dt = .01
     t = np.arange(2001) * dt
@@ -156,10 +167,31 @@ def test_quiet_constant_acceleration_is_not_used_as_gravity():
     accel = zeros.copy()
     accel[:, 0], accel[:, 2] = 1., 9.81
     imu = ImuData(t, zeros, accel, zeros, zeros, dt)
-    idx = np.arange(100, len(t), 100)
+    idx = np.arange(first_fix, len(t), fix_step)
     pos = np.zeros((len(idx), 3))
     pos[:, 0] = 10 * t[idx] + .5 * t[idx]**2
     gnss = GnssData(t[idx], idx, pos, np.ones(len(idx), bool),
                     np.zeros(len(idx), bool), np.array([1., 1., 2.]))
     result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
     assert result.status == 'refused' and 'leveling' in result.reason
+
+
+def test_acceleration_ending_between_blocks_cannot_backdate_static_alignment():
+    from ccgins.sim import ImuSpec, GnssSpec
+    dt = .01
+    t = np.arange(2001) * dt
+    z = np.zeros((len(t), 3))
+    accel = z.copy()
+    accel[:, 0] = t < 15.25
+    accel[:, 2] = 9.81
+    imu = ImuData(t, z, accel, z, z, dt)
+    idx = np.arange(50, len(t), 50)
+    gt = t[idx]
+    pos = np.zeros((len(idx), 3))
+    pos[:, 0] = 10 * gt + np.where(gt <= 15.25, .5 * gt**2,
+                                  .5 * 15.25**2 + 15.25 * (gt - 15.25))
+    gnss = GnssData(gt, idx, pos, np.ones(len(idx), bool),
+                    np.zeros(len(idx), bool), np.array([1., 1., 2.]))
+    result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
+    assert result.status == 'refused'
+    assert result.info['static_accel_lower_mps2'] > StartupConfig().steady_max_accel

@@ -25,7 +25,7 @@ tilt, slip allowance); nothing is tuned to a scenario seed.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
@@ -109,6 +109,36 @@ def _attitude_chain(gyro, bg, dt, k0, k1):
 
 def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig | None = None,
                    earth=None) -> StartupResult:
+    """Replay successive GNSS epochs, freezing the first accepted causal decision.
+
+    Quiet-prefix classification depends on where a recording ends. Evaluating
+    the entire recording once can therefore change an earlier decision when
+    future motion is appended. Each attempt sees only data through its epoch.
+    No truth or simulated bias arrays are used to construct the state.
+    """
+    cfg = StartupConfig() if cfg is None else cfg
+    result = StartupResult('refused', 'no acceptable GNSS course before deadline')
+    times = np.asarray(imu.t)
+    for j in np.flatnonzero(np.asarray(gnss.valid)):
+        now = gnss.t[j]
+        if now - times[0] > cfg.deadline_s:
+            break
+        k = int(gnss.idx[j])
+        imu_prefix = replace(imu, **{
+            name: getattr(imu, name)[:k + 1]
+            for name in ('t', 'gyro', 'accel', 'gyro_bias', 'accel_bias')})
+        gnss_prefix = replace(gnss, **{
+            name: getattr(gnss, name)[:j + 1]
+            for name in ('t', 'idx', 'pos', 'valid', 'spoofed')})
+        result = _startup_prefix(imu_prefix, gnss_prefix, lever_arm, imu_spec,
+                                 gnss_spec, cfg, earth)
+        if result.status == 'ok':
+            return result
+    return result
+
+
+def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
+    """One alignment attempt on the currently available sensor prefix."""
     cfg = StartupConfig() if cfg is None else cfg
     t, dt = np.asarray(imu.t), float(imu.dt)
     gyro, accel = np.asarray(imu.gyro), np.asarray(imu.accel)
@@ -132,10 +162,34 @@ def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig
     # sustained acceleration can also have constant, quiet specific force.
     valid_before_deadline = (np.asarray(gnss.valid)
                              & (np.asarray(gnss.t) - t[0] <= cfg.deadline_s))
+    # A partial trailing block is not evidence that a quiet interval ended.
+    # Otherwise a fix at e.g. 2.5 s would follow the two completed blocks and
+    # permit constant acceleration to be mistaken for static gravity.
+    n_block = max(2, int(round(cfg.block_s / dt)))
+    quiet_prefix_open = n_static + n_block > len(t)
+    # Quiet IMU can also be sustained acceleration. Veto a static assumption
+    # when the GNSS fixes within that interval independently resolve it.
+    # This is a conflict detector, not certification of rest from sparse fixes.
+    static_accel_conflict = False
+    if n_static:
+        selected = (valid_before_deadline
+                    & (np.asarray(gnss.idx) < n_static))
+        ts = np.asarray(gnss.t)[selected]
+        if (len(ts) >= cfg.min_fixes
+                and np.all(np.diff(ts) <= cfg.max_fix_gap_s)):
+            tc = ts - ts.mean()
+            A = np.column_stack([np.ones_like(tc), tc, 0.5 * tc**2])
+            coef = np.linalg.lstsq(A, np.asarray(gnss.pos)[selected, :2], rcond=None)[0]
+            sig = float(np.hypot(gnss_spec.sigma_h, gnss_spec.mp_sigma))
+            lower = np.linalg.norm(coef[2]) - sig * np.sqrt(2 * np.linalg.inv(A.T @ A)[2, 2])
+            static_accel_conflict = lower > cfg.steady_max_accel
+            info['static_accel_lower_mps2'] = float(lower)
     prefix_consumes_fixes = (np.any(valid_before_deadline)
-                            and not np.any(valid_before_deadline
-                                           & (np.asarray(gnss.idx) > n_static)))
-    if n_static * dt >= cfg.static_min_s and not prefix_consumes_fixes:
+                            and (quiet_prefix_open
+                                 or not np.any(valid_before_deadline
+                                               & (np.asarray(gnss.idx) > n_static))))
+    if (n_static * dt >= cfg.static_min_s and not prefix_consumes_fixes
+            and not static_accel_conflict):
         k_level0, k_level1 = 0, n_static
         f_mean = accel[:n_static].mean(axis=0)
         info['leveling'] = 'static'
@@ -178,6 +232,10 @@ def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig
     chain = None
     reasons = {}
     for j in np.flatnonzero(gv & (gi > max(k_level1, 0))):
+        # Leveling was established using this prefix. Never backdate a state
+        # to a fix preceding the observation that established its validity.
+        if j != len(gt) - 1:
+            continue
         now = gt[j]
         if now - t[0] > cfg.deadline_s:
             break
