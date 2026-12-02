@@ -1,0 +1,20 @@
+{
+  "stage": "guard_stop_zupt",
+  "kind": "experimental opt-in on branch direct/guard-accel-optin, NOT for main, NOT a DETECTION v4, not a re-selection of a2/b",
+  "registered": "2026-12-01 21:30 UTC-8, committed BEFORE implementation evaluation",
+  "diagnosis_summary": "On 997121, cfg.zupt is off. Even cfg.zupt=True is a no-op on these 1 m GNSS scenarios: the default two-epoch confirmation (|dp|+uncertainty)/gap < 0.25 m/s with gap<=2 s is structurally impossible (uncertainty alone is several m/s). During the 10.6 s stop at 408.2-418.7 s on a ~2 deg downhill, NHC is healthy (NIS 0.03) but does not observe along-track; B's dv_along growth -0.082 m/s is explained to 1% by -g*dtheta + dba (dpitch +0.074 deg, dba 3.7 mg). The 420 s reseed then copies A (also never ZUPT'd, dv=-0.145). After 431 s the speed is constant but this is not straight level cruise: downhill grade and a gentle turn (20 deg in 12 s, 2.9 deg/s, 0.91 m/s2 lateral). Pitch/ba leak explains only about half of the -0.41 m/s growth 431-443; a jump at 433-435 is also on A (vel NEES 19.6), A recovers via GNSS, B does not. 998520's post-peak collapse is a HARD turn (65 deg in 7 s, 9.9 deg/s, 2.54 m/s2), which excites NHC (previously shown). Re-arming CUSUM when leaving the stop would not help 997121 (g is already 0 then).",
+  "candidate": {
+    "name": "guard_zupt_cluster",
+    "flags": {
+      "guard_zupt": true,
+      "guard_zupt_cluster_s": 6.0,
+      "guard_zupt_cluster_rms": 3.0,
+      "guard_zupt_reseed_hold_s": 30.0
+    },
+    "meaning": "When the IMU zero-velocity detector is quiet and |B.v|<0.5 (existing AdaptiveZeroVelocity), confirm rest by a GNSS position cluster: at least 4 valid fixes in the last 6 s whose horizontal RMS about their mean is <= 3.0 m (compatible with 1 m GNSS + multipath; a moving vehicle at a few m/s over 6 s has a much larger RMS). Then apply zupt_update to the GUARD B only (A, the main filter, is left unchanged). Do not reseed B from A for 30 s after the last accepted guard ZUPT, otherwise the 420 s reseed would overwrite a ZUPT-aligned B with an un-ZUPT'd A. Defaults are all off / zero and must remain bit-identical to the previous branch tip.",
+    "a_priori_numbers": "window 6 s (fits inside the 10.6 s stop and uses 6 GNSS epochs); RMS 3 m (~3 sigma of 1 m horizontal GNSS); reseed hold = the existing dr_reset_period 30 s. These are chosen from the diagnosis and GNSS noise, not from evaluation of alarms or attacks.",
+    "why_not_default_zupt": "cfg.zupt=True with zupt_require_gnss_stop=True was run on 997121 and 998520 and was bit-identical to base (no ZUPT accepted)."
+  },
+  "evaluation": "one new variant vs base, same 25 clean dev seeds and 24-seed 0.2/0.5/1.0 m/s attacks from 300 s. No 998501-530, no 998701+.",
+  "not_claimed": "confirmed_v08 stays false; not a v4 protocol"
+}
