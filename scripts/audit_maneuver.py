@@ -48,7 +48,7 @@ def excite(truth):
     return replace(truth, R=R, v=v, p=p, gyro=gyro, accel=accel)
 
 
-def experiment(raw, seed):
+def experiment(raw, seed, intervention=excite, variant_name="pregap_yaw"):
     native, _, _, spec, gs = _build_inputs(raw, seed_override=seed)
     if not np.array_equal(native.t[[0, -1]], [0., 180.]):
         raise ValueError("maneuver study requires the frozen 180 second scenario")
@@ -59,7 +59,7 @@ def experiment(raw, seed):
     if cfg.filter != 'inekf' or cfg.monitor != 'none':
         raise ValueError('single unmonitored InEKF required')
     rows = []
-    for variant, truth in [('native', native), ('pregap_yaw', excite(native))]:
+    for variant, truth in [('native', native), (variant_name, intervention(native))]:
         imu, gnss = simulate_imu(truth, spec, seed), simulate_gnss(truth, gs, seed)
         log = run(truth, imu, gnss, spec, gs, cfg, log_covariance=True)
         idx = np.searchsorted(truth.t, log.t)
