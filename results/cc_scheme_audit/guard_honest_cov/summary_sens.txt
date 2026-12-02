@@ -1,0 +1,36 @@
+== EXPL_a2_infl2+b_leak0.2 {'guard_reseed_inflate': 2.0, 'guard_reseed_inflate_pos': True, 'guard_pitch_leak_deg': 0.2}
+ holdout: clean n=12 false alarms 0 [] mean q/3 0.773
+ all25: clean n=25 false alarms 0 [] mean q/3 0.772
+  rate 0.2 holdout: n=11 pre-attack alarms 0 misses 0 delay median 87.0 max 221.0
+  rate 0.2 all24: n=24 pre-attack alarms 0 misses 0 delay median 84.5 max 257.0
+  rate 0.5 holdout: n=11 pre-attack alarms 0 misses 0 delay median 17.0 max 27.0
+  rate 0.5 all24: n=24 pre-attack alarms 0 misses 0 delay median 18.0 max 76.0
+  rate 1.0 holdout: n=11 pre-attack alarms 0 misses 0 delay median 9.0 max 11.0
+  rate 1.0 all24: n=24 pre-attack alarms 0 misses 0 delay median 9.0 max 16.0
+== EXPL_a2_infl2+b_leak0.3 {'guard_reseed_inflate': 2.0, 'guard_reseed_inflate_pos': True, 'guard_pitch_leak_deg': 0.3}
+ holdout: clean n=12 false alarms 0 [] mean q/3 0.744
+ all25: clean n=25 false alarms 0 [] mean q/3 0.740
+  rate 0.2 holdout: n=11 pre-attack alarms 0 misses 0 delay median 88.0 max 222.0
+  rate 0.2 all24: n=24 pre-attack alarms 0 misses 2 delay median 78.5 max 222.0
+  rate 0.5 holdout: n=11 pre-attack alarms 0 misses 0 delay median 17.0 max 27.0
+  rate 0.5 all24: n=24 pre-attack alarms 0 misses 0 delay median 19.0 max 76.0
+  rate 1.0 holdout: n=11 pre-attack alarms 0 misses 0 delay median 9.0 max 12.0
+  rate 1.0 all24: n=24 pre-attack alarms 0 misses 0 delay median 9.0 max 17.0
+== EXPL_a2_infl2+b_leak0.4 {'guard_reseed_inflate': 2.0, 'guard_reseed_inflate_pos': True, 'guard_pitch_leak_deg': 0.4}
+ holdout: clean n=12 false alarms 0 [] mean q/3 0.718
+ all25: clean n=25 false alarms 0 [] mean q/3 0.713
+  rate 0.2 holdout: n=11 pre-attack alarms 0 misses 0 delay median 91.0 max 222.0
+  rate 0.2 all24: n=24 pre-attack alarms 0 misses 2 delay median 81.0 max 222.0
+  rate 0.5 holdout: n=11 pre-attack alarms 0 misses 0 delay median 17.0 max 27.0
+  rate 0.5 all24: n=24 pre-attack alarms 0 misses 0 delay median 19.0 max 76.0
+  rate 1.0 holdout: n=11 pre-attack alarms 0 misses 0 delay median 9.0 max 12.0
+  rate 1.0 all24: n=24 pre-attack alarms 0 misses 0 delay median 10.0 max 19.0
+== EXPL_b_leak0.3 {'guard_pitch_leak_deg': 0.3}
+ holdout: clean n=12 false alarms 0 [] mean q/3 0.897
+ all25: clean n=25 false alarms 0 [] mean q/3 0.884
+  rate 0.2 holdout: n=11 pre-attack alarms 0 misses 0 delay median 80.0 max 115.0
+  rate 0.2 all24: n=24 pre-attack alarms 0 misses 0 delay median 62.0 max 277.0
+  rate 0.5 holdout: n=11 pre-attack alarms 0 misses 0 delay median 16.0 max 20.0
+  rate 0.5 all24: n=24 pre-attack alarms 0 misses 0 delay median 17.0 max 74.0
+  rate 1.0 holdout: n=11 pre-attack alarms 0 misses 0 delay median 8.0 max 11.0
+  rate 1.0 all24: n=24 pre-attack alarms 0 misses 0 delay median 8.0 max 15.0

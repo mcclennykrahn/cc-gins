@@ -87,7 +87,7 @@ def job(args):
 
     rows = []
     # GNSS along-track error vs truth (measurement, not residual)
-    zg = sc.gnss.p  # may include invalid rows
+    zg = sc.gnss.pos  # may include invalid rows
     valid = np.asarray(sc.gnss.valid, bool) if hasattr(sc.gnss, 'valid') else np.ones(len(sc.gnss.t), bool)
     # Build per-epoch rows for B and A
     A_by_t = {}
@@ -122,14 +122,14 @@ def job(args):
         # GNSS along-track position error (measured - truth, body of truth)
         # find GNSS sample
         gj = int(np.argmin(np.abs(sc.gnss.t - t)))
-        e_gnss_b = Rt.T @ (sc.gnss.p[gj] - pt)
+        e_gnss_b = Rt.T @ (sc.gnss.pos[gj] - pt)
         row = dict(t=t, u=u, a_long=a_long,
                    B_dv_along=float(dv_b[0]), B_n_att=n_att, B_n_vel=n_vel, B_n9=n9,
                    B_dpit=dpit, B_dba_along=float(dba_b[0]),
                    B_sig_v=float(np.sqrt(max(np.diag(P)[3], 0))),
                    q3=float(q[j] / 3.0) if j < len(q) else float(qB / 3.0),
                    g=float(g[j]) if j < len(g) else None,
-                   gnss_along=float(e_gnss_b[0]), gnss_horiz=float(np.linalg.norm((sc.gnss.p[gj] - pt)[:2]) if False else np.linalg.norm(sc.gnss.p[gj][:2] - pt[:2])))
+                   gnss_along=float(e_gnss_b[0]), gnss_horiz=float(np.linalg.norm((sc.gnss.pos[gj] - pt)[:2]) if False else np.linalg.norm(sc.gnss.pos[gj][:2] - pt[:2])))
         if j < len(recA):
             _, Rha, vha, pha, Pa, baa, nis, z = recA[j]
             phia, xia = _xi(Rha, vha, pha, Rt, vt, pt)
