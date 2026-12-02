@@ -1,0 +1,4 @@
+# Incremental stage evidence
+Direction and pending handoff read first. HEAD af18811 matches origin/main; only excluded .dsh-prompts dirt. Current review.json identifies exposure/antenna and previous negative trials as closed. No unfinished production changes found.
+
+Frozen structural experiment: independent synthetic GNSS antenna velocity at native valid fix epochs, per-axis sigma 0.1 m/s, independent RNG stream. Native IMU/GNSS position/config and synthetic initialization unchanged; no velocity during outages. Model antenna velocity v + R*((gyro-bg) cross lever), with body gyro-bias Jacobian. This is an added sensor scenario, never a hardware-free default improvement. Seed900 + unseen999301/999302. Promote no default; require H60 improvement on both held-outs before further sensor integration. Full scheme MID_AUDIT; DETECTION FAIL; confirmed_v08=false.
