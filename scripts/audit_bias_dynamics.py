@@ -1,6 +1,7 @@
 """Paired offline bias-dynamics experiment; never modifies simulated IMU noise.
 
-Variants change filter accel-bias density on all axes. Truth is used only in
+Variants change filter accel-bias density on all axes, or only body x with
+``--forward-only``. Truth is used only in
 post-run entry-error diagnostics. No navigation configuration is promoted.
 """
 from contextlib import contextmanager
@@ -13,7 +14,7 @@ from unittest.mock import patch
 import numpy as np
 
 from ccgins.cli import _build_inputs, _filter_config, load_config
-from ccgins.filters import NoiseParams
+from ccgins.filters import NoiseParams, InEKF
 from ccgins.pipeline import run
 from scripts.audit_scheme import budget, consistency_budget, heading_budget, time_bins
 
@@ -35,7 +36,29 @@ def bias_density(factor):
         yield
 
 
-def experiment(raw, seed):
+@contextmanager
+def forward_bias_density(factor):
+    """Scale only body-x accel-bias driving noise, preserving F and sensor data.
+
+    G columns 9:12 drive additive body accelerometer biases. Scaling column 9
+    scales its density, hence its contribution to Q by factor squared. This
+    scoped instrumentation also leaves colored-GNSS augmented propagation intact.
+    """
+    if not np.isfinite(factor) or factor < 0:
+        raise ValueError('finite nonnegative density factor required')
+    original = InEKF._jacobians
+
+    def scaled(filt, w, f):
+        F, G = original(filt, w, f)
+        G = G.copy()
+        G[:, 9] *= factor
+        return F, G
+
+    with patch.object(InEKF, '_jacobians', scaled):
+        yield
+
+
+def experiment(raw, seed, forward_only=False):
     truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=seed)
     cfg = _filter_config(raw)
     if cfg.monitor != 'none' or cfg.filter != 'inekf':
@@ -43,7 +66,7 @@ def experiment(raw, seed):
     start = float(raw['metrics']['t_start'])
     rows = []
     for variant, factor in VARIANTS.items():
-        with bias_density(factor):
+        with (forward_bias_density if forward_only else bias_density)(factor):
             log = run(truth, imu, gnss, spec, gs, cfg, log_covariance=True)
         idx = np.searchsorted(truth.t, log.t)
         np.testing.assert_array_equal(log.t, truth.t[idx])
@@ -61,6 +84,7 @@ def experiment(raw, seed):
                 accel_bias_posterior_sigma=np.sqrt(np.diag(P)[12:15]).tolist(),
                 forward_speed_error=float((log.extra['rotation_est'][i].T @ log.v_est[i])[0] - truth.v_body[k, 0])))
         rows.append(dict(seed=seed, variant=variant, density_factor=factor,
+            density_axes='body_x' if forward_only else 'all',
             segments=budget(log.t, e, gs.outages, start, scenario_end=truth.t[-1]),
             heading_error=heading_budget(log.t, e, truth.R[idx], gs.outages, start, scenario_end=truth.t[-1]),
             consistency=consistency_budget(log.t, e, log.P_pos, gs.outages, start, scenario_end=truth.t[-1]),
@@ -73,12 +97,15 @@ def main():
     ap.add_argument('--config', default='configs/example_sim.yaml')
     ap.add_argument('--seeds', nargs='+', type=int, default=[900, 998301, 998302, 998303, 998304])
     ap.add_argument('--out', type=Path, required=True)
+    ap.add_argument('--forward-only', action='store_true',
+                    help='change only body-x accel-bias process density')
     args = ap.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     raw = load_config(args.config)
-    result = dict(config=raw, variants=VARIANTS, production_changed=False, rows=[])
+    result = dict(config=raw, variants=VARIANTS, production_changed=False,
+                  forward_only=args.forward_only, rows=[])
     for seed in args.seeds:
-        rows = experiment(raw, seed)
+        rows = experiment(raw, seed, forward_only=args.forward_only)
         result['rows'].extend(rows)
         (args.out/'bias_dynamics.json').write_text(json.dumps(result, indent=2)+'\n')
         print(seed, [(r['variant'], r['segments']['overall']['rmse_h']) for r in rows], flush=True)
