@@ -1,0 +1,32 @@
+{
+  "candidate_id": "startup_course_1796228041058274403",
+  "reviewer": "independent child agent /root/review",
+  "verdict": "PASS",
+  "scope": "final bounded experiment code, tests, causality, numerical evidence and corrected report",
+  "blocking_findings": [],
+  "focused_regression": "16 passed in 4.17s",
+  "independent_checks": {
+    "npz_segment_metric_reconstructions": 32,
+    "causal_full_vs_accepted_prefix_state_equal_seeds": [
+      900,
+      169003
+    ],
+    "all_wrapper_calls_end_no_later_than_acceptance": true,
+    "scoped_patch_restoration": true,
+    "earliest_end_shortest_tie_selection": true,
+    "refusal_not_zero_error": true,
+    "all_four_emitted_trajectory_npz_arrays_exactly_equal": true,
+    "all_five_final_leveling_records_static": true
+  },
+  "limitations": [
+    "All five startup status/time outcomes unchanged; no accuracy or availability promotion supported.",
+    "900/999601/999602 can accept static-prefix path; alternate moving windows need broader non-static and adversarial validation.",
+    "Multiple-window search retains thresholds but changes selection false-acceptance probability; it is not certified by these draws.",
+    "Existing small-angle GNSS acceleration and integrated-rotation approximations, startup covariance correlations, Earth-rate handling, HPL and DETECTION remain unresolved.",
+    "No whole-scheme PASS or V0.8 claim."
+  ],
+  "history": [
+    "Initial code/evidence review PASS. Draft report review FAIL pending branch-evaluation wording correction.",
+    "Re-review PASS: report distinguishes earlier fallback evaluation from no accepted moving-window state; summary renamed alternative_leveling_accepted=false; source citation corrected326-358."
+  ]
+}

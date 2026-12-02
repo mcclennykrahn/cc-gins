@@ -1,0 +1,11 @@
+{
+  "audit_complete": false,
+  "concrete_blocker": null,
+  "next": [
+    "Instrument course rejection at every causal prefix; separate physically unavailable headings from noisy rejection",
+    "Evaluate acceleration-aware course estimation on frozen held-outs without relaxing physics gates",
+    "Exercise moving-leveling search on a distinct moving-start scenario and calibrate repeated selection",
+    "Forward bias/speed observability with validated sensors",
+    "Joint startup/colored-GNSS calibration; Earth-aware startup; HPL; independent field tails; DETECTION"
+  ]
+}
