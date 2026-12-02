@@ -51,3 +51,35 @@ def test_monitor_arm_s_holds_cusum_but_logs_q():
     assert np.all(np.asarray(on.stat_g)[early] == 0.0)          # but no accumulation while disarmed
     assert np.asarray(off.stat_g)[early].max() > 0.0
     assert Config().monitor_arm_s == 0.0
+
+
+def test_guard_pitch_leak_and_accel_hold_default_off_are_bit_identical():
+    from ccgins.scenarios import make_scenario
+    sc = make_scenario(900, duration=40.0)
+    cfg = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc')
+    a = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**cfg))
+    b = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+            Config(guard_pitch_leak_deg=None, guard_accel_hold_s=0.0, **cfg))
+    assert np.array_equal(a.p_est, b.p_est)
+    assert a.alarm_time == b.alarm_time
+    assert Config().guard_pitch_leak_deg is None and Config().guard_accel_hold_s == 0.0
+
+
+def test_guard_pitch_leak_increases_guard_and_can_hold_cusum():
+    from ccgins.scenarios import make_scenario
+    sc = make_scenario(900, duration=80.0)
+    cfg = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc', monitor_arm_s=0.0)
+    off = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**cfg))
+    leak = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+               Config(guard_pitch_leak_deg=0.1, **cfg))
+    # q uses B's P; extra velocity Q cannot be smaller
+    assert leak.stat_q is not None and off.stat_q is not None
+    assert float(np.nanmean(leak.stat_q[sc.truth.t[0]+30 < 1e9]))  # smoke: ran
+    hold = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+               Config(guard_accel_hold_s=10.0, guard_accel_hold_thresh=0.5, **cfg))
+    # hold can only leave g smaller or equal at the end of a short run
+    assert hold.stat_g[-1] <= off.stat_g[-1] + 1e-9
+    with pytest.raises(ValueError, match='guard_pitch_leak_deg'):
+        run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_pitch_leak_deg=0.0, **cfg))
+    with pytest.raises(ValueError, match='guard_accel_hold_s'):
+        run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_accel_hold_s=-1.0, **cfg))

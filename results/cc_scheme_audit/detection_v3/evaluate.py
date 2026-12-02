@@ -40,8 +40,14 @@ def check_frozen(v2):
     """The v2 cfg_of(candidate) must equal frozen_config.json exactly (bar init_seed)."""
     from dataclasses import asdict
     fc = json.loads((ROOT / 'frozen_config.json').read_text())
+    from ccgins.pipeline import Config
     got = asdict(v2.cfg_of(frozen_candidate(), 0)); got.pop('init_seed')
     got = json.loads(json.dumps(got))
+    defaults = json.loads(json.dumps(asdict(Config()))); defaults.pop('init_seed', None)
+    extra = {k: got[k] for k in got if k not in fc}
+    if any(extra[k] != defaults.get(k) for k in extra):
+        raise SystemExit(f'frozen config new fields are not defaults: {extra}')
+    got = {k: got[k] for k in fc}
     if got != fc:
         raise SystemExit(f'frozen config mismatch: {sorted(k for k in fc if fc[k] != got.get(k))}')
     sel = json.loads((ROOT.parent / 'detection_guard_v2' / 'selection.json').read_text())

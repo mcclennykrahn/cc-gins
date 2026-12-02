@@ -75,6 +75,15 @@ class Config:
     # convergence transient from pre-loading g; with g >= cusum_h/4 the guard is never
     # reseeded, so a stale DR guard can then latch a false alarm on a clean run.
     monitor_arm_s: float = 0.0
+    # Experimental (opt-in, default off). Extra white accel process noise on the GUARD
+    # filter B only, with density g * deg2rad(guard_pitch_leak_deg). Intended to cover
+    # gravity leak from a pitch error that P_att may understate. None = off.
+    guard_pitch_leak_deg: float | None = None
+    # Experimental (opt-in, default off). After |along-track accel of B| exceeds
+    # guard_accel_hold_thresh (m/s^2), CUSUM does not accumulate for this many seconds
+    # (q is still logged). 0 = off.
+    guard_accel_hold_s: float = 0.0
+    guard_accel_hold_thresh: float = 0.5
     exclude_on_alarm: bool = True
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
@@ -337,6 +346,13 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
 
     if not np.isfinite(cfg.monitor_arm_s) or cfg.monitor_arm_s < 0:
         raise ValueError("monitor_arm_s must be finite and nonnegative")
+    if cfg.guard_pitch_leak_deg is not None and (
+            not np.isfinite(cfg.guard_pitch_leak_deg) or cfg.guard_pitch_leak_deg <= 0):
+        raise ValueError("guard_pitch_leak_deg must be None or a finite positive angle in degrees")
+    if not np.isfinite(cfg.guard_accel_hold_s) or cfg.guard_accel_hold_s < 0:
+        raise ValueError("guard_accel_hold_s must be finite and nonnegative")
+    if not np.isfinite(cfg.guard_accel_hold_thresh) or cfg.guard_accel_hold_thresh <= 0:
+        raise ValueError("guard_accel_hold_thresh must be finite and positive")
     if cfg.guard_forward not in ("shared", "nhc"):
         raise ValueError("guard_forward must be 'shared' or 'nhc'")
     if cfg.zaru and not cfg.zupt:
@@ -405,6 +421,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                 recovery_q=cfg.recovery_q)
     B = A.copy() if cfg.monitor == "dual" else None
     t_last_reset = start_time
+    t_accel_hold_until = -np.inf
     alarm_time = None
     recovery_times = []
     grh = (GuardReferenceHealth(cfg.guard_ref_max_age, start_t=start_time)
@@ -433,7 +450,15 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                 B.noise = NoiseParams.at_speed(imu_spec, float(np.linalg.norm(B.v)), dt=dt)
         A.propagate(imu.gyro[k], imu.accel[k], dt)
         if B is not None:
+            R_b, v_b = B.R.copy(), B.v.copy()
             B.propagate(imu.gyro[k], imu.accel[k], dt)
+            a_long_B = float((R_b.T @ (B.v - v_b))[0] / dt)
+            if cfg.guard_pitch_leak_deg:
+                sig = 9.81 * np.radians(float(cfg.guard_pitch_leak_deg))
+                B.P[3:6, 3:6] = B.P[3:6, 3:6] + (sig * sig * dt) * np.eye(3)
+                B.P = 0.5 * (B.P + B.P.T)
+            if cfg.guard_accel_hold_s > 0 and abs(a_long_B) >= cfg.guard_accel_hold_thresh:
+                t_accel_hold_until = truth.t[k + 1] + cfg.guard_accel_hold_s
         kk = k + 1
         t = truth.t[kk]
         tau = t - t_last_gnss
@@ -644,7 +669,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     q = np.nan
                 was = cus.alarm
                 if cfg.monitor != "none":
-                    if t - start_time >= cfg.monitor_arm_s:
+                    if (t - start_time >= cfg.monitor_arm_s
+                            and t >= t_accel_hold_until):
                         cus.step(q)
                     if was and not cus.alarm:
                         recovery_times.append(float(t))
