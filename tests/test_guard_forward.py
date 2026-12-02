@@ -83,3 +83,23 @@ def test_guard_pitch_leak_increases_guard_and_can_hold_cusum():
         run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_pitch_leak_deg=0.0, **cfg))
     with pytest.raises(ValueError, match='guard_accel_hold_s'):
         run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_accel_hold_s=-1.0, **cfg))
+
+
+def test_guard_reseed_flags_default_identical_and_inflate_guard_covariance():
+    from ccgins.scenarios import make_scenario
+    sc = make_scenario(900, duration=70.0)
+    cfg = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc')
+    a = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**cfg))
+    b = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+            Config(guard_reseed_inflate=1.0, guard_reseed_vel_sigma=0.0, **cfg))
+    assert np.array_equal(a.p_est, b.p_est) and np.array_equal(a.stat_q, b.stat_q)
+    c = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_reseed_inflate=4.0, **cfg))
+    d = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_reseed_vel_sigma=0.5, **cfg))
+    # main filter is untouched; the guard statistic gets smaller (more conservative) on average
+    assert np.array_equal(a.p_est, c.p_est) and np.array_equal(a.p_est, d.p_est)
+    for x in (c, d):
+        assert np.nanmean(x.stat_q[5:]) < np.nanmean(a.stat_q[5:])
+    for kw, msg in (({'guard_reseed_inflate': 0.9}, 'guard_reseed_inflate'),
+                    ({'guard_reseed_vel_sigma': -1.0}, 'guard_reseed_vel_sigma')):
+        with pytest.raises(ValueError, match=msg):
+            run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**kw, **cfg))

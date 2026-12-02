@@ -84,6 +84,12 @@ class Config:
     # (q is still logged). 0 = off.
     guard_accel_hold_s: float = 0.0
     guard_accel_hold_thresh: float = 0.5
+    # Experimental (opt-in, default off): make the guard's copied covariance conservative when it
+    # is (re)seeded from A. guard_reseed_inflate c >= 1 scales the attitude+velocity blocks by
+    # congruence (P' = S P S, S = diag(sqrt(c) on rot,vel; 1 elsewhere), cross terms kept PSD).
+    # guard_reseed_vel_sigma adds this std (m/s) to every velocity component (additive variance).
+    guard_reseed_inflate: float = 1.0
+    guard_reseed_vel_sigma: float = 0.0
     exclude_on_alarm: bool = True
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
@@ -349,6 +355,10 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     if cfg.guard_pitch_leak_deg is not None and (
             not np.isfinite(cfg.guard_pitch_leak_deg) or cfg.guard_pitch_leak_deg <= 0):
         raise ValueError("guard_pitch_leak_deg must be None or a finite positive angle in degrees")
+    if not np.isfinite(cfg.guard_reseed_inflate) or cfg.guard_reseed_inflate < 1.0:
+        raise ValueError("guard_reseed_inflate must be finite and >= 1")
+    if not np.isfinite(cfg.guard_reseed_vel_sigma) or cfg.guard_reseed_vel_sigma < 0:
+        raise ValueError("guard_reseed_vel_sigma must be finite and nonnegative")
     if not np.isfinite(cfg.guard_accel_hold_s) or cfg.guard_accel_hold_s < 0:
         raise ValueError("guard_accel_hold_s must be finite and nonnegative")
     if not np.isfinite(cfg.guard_accel_hold_thresh) or cfg.guard_accel_hold_thresh <= 0:
@@ -436,6 +446,19 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     rotation_est = []
     t0 = time.perf_counter()
 
+    def _guard_from_primary():
+        G = A.copy()
+        if cfg.guard_reseed_inflate > 1.0 or cfg.guard_reseed_vel_sigma > 0.0:
+            S = np.ones(G.P.shape[0])
+            S[0:6] = np.sqrt(cfg.guard_reseed_inflate)
+            G.P = (S[:, None] * G.P) * S[None, :]
+            if cfg.guard_reseed_vel_sigma > 0.0:
+                G.P[3:6, 3:6] += (cfg.guard_reseed_vel_sigma ** 2) * np.eye(3)
+            G.P = 0.5 * (G.P + G.P.T)
+        return G
+
+    if B is not None:
+        B = _guard_from_primary()
     attitude_window = deque(maxlen=WINDOW)
     guard_attitude_window = deque(maxlen=WINDOW)
     for k in range(k_start, n - 1):
@@ -732,13 +755,13 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             if gnss.valid[m] and B is not None and (t - t_last_reset) >= cfg.dr_reset_period:
                 if grh is None:
                     if not cus.alarm and cus.g < 0.25 * cfg.cusum_h and (t - t_last_gnss) < 1.5:
-                        B = A.copy()
+                        B = _guard_from_primary()
                         t_last_reset = t
                 else:
                     grh.check_fresh(t)
                     if (grh.healthy and not cus.alarm and cus.g < 0.25 * cfg.cusum_h
                             and (t - t_last_gnss) < 1.5):
-                        B = A.copy()
+                        B = _guard_from_primary()
                         grh.resets += 1
                     else:
                         grh.reset_skips += 1
