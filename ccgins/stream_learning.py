@@ -27,6 +27,8 @@ class LearnedStreamingNavigator(StreamingNavigator):
         cfg = motion_cfg
         if cfg is None or cfg.pseudo not in ('learned_vel', 'learned_nhc', 'hybrid'):
             raise ValueError('learned streaming requires learned_vel, learned_nhc or hybrid')
+        if cfg.wheel_scale_state:
+            raise ValueError('wheel scale-factor state is unsupported in learned streaming')
         if (cfg.zupt or cfg.adaptive_r or cfg.baseline_range_anchor is not None or
                 cfg.monitor not in ('none', 'single', 'dual')):
             raise ValueError('unsupported learned streaming motion/adaptive/range/monitor option')

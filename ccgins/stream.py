@@ -40,7 +40,7 @@ class StreamState:
     position: np.ndarray             # (3,) nav-frame ENU position, m
     velocity: np.ndarray             # (3,) nav-frame ENU velocity, m/s
     attitude: np.ndarray             # (3,3) body -> nav rotation
-    covariance: np.ndarray           # (15,15) filter covariance
+    covariance: np.ndarray           # (15+n_aux,15+n_aux) filter covariance
     position_covariance: np.ndarray  # (3,3) nav-frame position error covariance
     gyro_bias: np.ndarray            # (3,) rad/s
     accel_bias: np.ndarray           # (3,) m/s^2
@@ -52,6 +52,10 @@ class StreamingNavigator:
     Parameters mirror the state initialization of `ccgins.pipeline.run`; use
     `StreamingNavigator.from_truth` to build one with the same initial state and noise
     model as a batch run.
+
+    ``Config(wheel_scale_state=True)`` estimates calibration for an explicitly
+    supplied wheel sensor through ``push_odometry``. It adds one covariance state
+    after any colored-GNSS states; it provides no aiding without wheel events.
     """
 
     def __init__(self, R, v, p, P0, noise: NoiseParams, kind: str = "inekf",
@@ -77,14 +81,17 @@ class StreamingNavigator:
                 self.cfg.baseline_range_anchor is not None):
             raise ValueError("streaming supports none/fixed NHC, without ACI, monitoring, adaptive R or range coupling")
         self.cfg.nhc_variances()
-        if self.cfg.wheel_scale_state:
-            raise ValueError("wheel scale-factor state is batch-only")
         if self.cfg.gnss_colored:
             if colored_gnss is None:
                 raise ValueError("gnss_colored requires colored_gnss=(mp_sigma, mp_tau)")
             self.filter.enable_colored_gnss(*colored_gnss)
         elif colored_gnss is not None:
             raise ValueError("colored_gnss supplied but cfg.gnss_colored is False")
+        if self.cfg.wheel_scale_state:
+            # Explicit optional sensor calibration, with the same augmentation
+            # order and process noise as batch. Without wheel events the scale
+            # stays unobserved; enabling this does not create speed measurements.
+            self.filter.enable_wheel_scale(self.cfg.wheel_scale_sigma, self.cfg.wheel_scale_rw)
         if self.cfg.pseudo_every < 1:
             raise ValueError("positive pseudo cadence required")
         from .pipeline import mount_matrix

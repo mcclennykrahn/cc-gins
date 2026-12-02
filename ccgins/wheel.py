@@ -20,6 +20,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from .zupt import OdometryData
+from .geometry import so3_log
 
 
 @dataclass
@@ -50,7 +51,15 @@ def simulate_wheel(truth, spec: WheelSpec, seed: int = 0) -> OdometryData:
     idx = np.arange(step, len(truth.t), step)
     rng = np.random.default_rng(seed + 40_000)
     lever = np.asarray(spec.lever_arm, float)
-    v_point = truth.v_body[idx] + np.cross(truth.gyro[idx], lever)
+    # Wheel lever velocity needs body rotation relative to navigation, not the
+    # inertial gyro rate (which also includes Earth rotation when enabled).
+    # As with the simulated IMU, use the forward interval's discrete rotation;
+    # the terminal sample holds the preceding interval. The online estimator
+    # only has the preceding gyro interval, so changing-rate hold error remains.
+    first = np.minimum(idx, len(truth.t) - 2)
+    omega = np.array([so3_log(truth.R[k].T @ truth.R[k + 1]) / truth.dt
+                      for k in first]).reshape(-1, 3)
+    v_point = truth.v_body[idx] + np.cross(omega, lever)
     forward = v_point[:, 0]
     accel_fwd = np.gradient(truth.v_body[:, 0], truth.dt)[idx]
     dt_w = step * truth.dt

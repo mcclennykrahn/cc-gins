@@ -74,13 +74,11 @@ def _scenario():
             simulate_wheel(truth, WheelSpec(), seed=8))
 
 
-def test_pipeline_wheel_scale_requires_odometry_and_stream_rejects_it():
+def test_pipeline_wheel_scale_requires_odometry():
     truth, imu, gnss, spec, gs, odo = _scenario()
     cfg = Config(pseudo='nhc', wheel_scale_state=True)
     with pytest.raises(ValueError):
         run(truth, imu, gnss, spec, gs, cfg)
-    with pytest.raises(ValueError):
-        StreamingNavigator.from_truth(truth, spec, gs, cfg)
     log = run(truth, imu, gnss, spec, gs, cfg, odometry=odo, log_covariance=True)
     assert log.extra['covariance'].shape[1:] == (16, 16)
     assert log.extra['motion']['odometry_accepted'] > 0.99 * log.extra['motion']['odometry_attempted']
@@ -111,3 +109,89 @@ def test_cli_runs_separate_wheel_configuration(tmp_path):
                            '--out', str(out)], cwd=ROOT, env=env, capture_output=True,
                           text=True, timeout=120)
     assert proc.returncode != 0
+
+
+def test_wheel_geometry_is_independent_of_inertial_earth_rate():
+    # Identical physical motion, different inertial sensor reference. A wheel
+    # attached to the vehicle must measure identical motion in both worlds.
+    earth = dict(g=np.array([0., 0., -9.81]), w_ie=np.array([0., 7.292115e-5, 0.]))
+    spec = WheelSpec(sigma=1e-12, scale_sigma=0., scale_rw=0., slip_per_mps2=0.,
+                     lever_arm=np.array([0., .3, 1.]))
+    flat = generate_trajectory(3., seed=19, vmax=0.)
+    rotating = generate_trajectory(3., seed=19, vmax=0., earth=earth)
+    np.testing.assert_array_equal(flat.R, rotating.R)
+    assert np.max(abs(flat.gyro - rotating.gyro)) > 1e-5
+    np.testing.assert_array_equal(simulate_wheel(flat, spec).speed,
+                                  simulate_wheel(rotating, spec).speed)
+
+
+def test_wheel_turning_geometry_and_terminal_hold():
+    from ccgins.geometry import so3_exp
+    from ccgins.sim import Truth
+    t = np.arange(101) * .01
+    rate = .4
+    R = np.array([so3_exp(np.array([0., 0., rate * epoch])) for epoch in t])
+    vb = np.tile([8., 0., 0.], (len(t), 1))
+    zeros = np.zeros_like(vb)
+    # Deliberately unrelated inertial gyro: wheel geometry must come from R.
+    truth = Truth(t, R, np.einsum('nij,nj->ni', R, vb), zeros, vb,
+                  np.tile([0., 0., 100.], (len(t), 1)), zeros, .01)
+    spec = WheelSpec(sigma=1e-12, scale_sigma=0., scale_rw=0., slip_per_mps2=0.,
+                     lever_arm=np.array([0., 2., 0.]))
+    wheel = simulate_wheel(truth, spec)
+    assert wheel.t[-1] == 1.
+    np.testing.assert_allclose(wheel.speed, 8.-rate*2., atol=1e-10, rtol=0)
+
+
+@pytest.mark.parametrize('kind', ['eskf', 'inekf'])
+@pytest.mark.parametrize('colored', [False, True])
+def test_stream_calibrated_wheel_full_state_parity(kind, colored):
+    truth = generate_trajectory(25., seed=998103)
+    spec = ImuSpec()
+    gs = GnssSpec(outages=[(12., 10.)])
+    imu = simulate_imu(truth, spec, seed=998103)
+    gnss = simulate_gnss(truth, gs, seed=998103)
+    wheel = simulate_wheel(truth, WheelSpec(), seed=998103)
+    wheel.valid[::7] = False  # missing wheel rows are not held as fresh aiding
+    cfg = Config(filter=kind, pseudo='nhc', gnss_colored=colored,
+                 wheel_scale_state=True)
+    batch = run(truth, imu, gnss, spec, gs, cfg, odometry=wheel, log_covariance=True)
+    nav = StreamingNavigator.from_truth(truth, spec, gs, cfg)
+    fixes = {int(k): j for j, k in enumerate(gnss.idx) if gnss.valid[j]}
+    wheels = {int(k): j for j, k in enumerate(np.rint(wheel.t / truth.dt).astype(int))}
+    snapshots = []
+    for k, epoch in enumerate(truth.t):
+        if k in fixes:
+            j = fixes[k]
+            nav.push_gnss(epoch, gnss.pos[j], np.diag(gnss.sigma**2))
+        if k in wheels:
+            j = wheels[k]
+            nav.push_odometry(epoch, wheel.speed[j], wheel.sigma[j],
+                              wheel.C_vb, wheel.lever_b, bool(wheel.valid[j]))
+        nav.push_imu(epoch, imu.accel[k], imu.gyro[k])
+        if k > 0 and k % 10 == 0:
+            snapshots.append(nav.get_state())
+    assert snapshots[-1].covariance.shape == ((19, 19) if colored else (16, 16))
+    np.testing.assert_allclose([s.position for s in snapshots], batch.p_est, atol=1e-9, rtol=0)
+    np.testing.assert_allclose([s.velocity for s in snapshots], batch.v_est, atol=1e-9, rtol=0)
+    np.testing.assert_allclose([s.covariance for s in snapshots],
+                              batch.extra['covariance'], atol=1e-9, rtol=0)
+    np.testing.assert_allclose([np.r_[s.gyro_bias, s.accel_bias] for s in snapshots],
+                              batch.extra['bias_est'], atol=1e-10, rtol=0)
+    assert nav.motion['odometry_accepted'] == batch.extra['motion']['odometry_accepted']
+
+
+@pytest.mark.parametrize('kwargs', [dict(wheel_scale_sigma=0.), dict(wheel_scale_rw=-1.),
+                                    dict(wheel_scale_sigma=np.nan)])
+def test_stream_wheel_scale_rejects_invalid_prior(kwargs):
+    truth = generate_trajectory(1., seed=3)
+    with pytest.raises(ValueError, match='wheel scale'):
+        StreamingNavigator.from_truth(truth, ImuSpec(), GnssSpec(),
+                                     Config(wheel_scale_state=True, **kwargs))
+
+
+def test_learned_stream_scale_state_stays_explicitly_unsupported():
+    from ccgins.stream_learning import LearnedStreamingNavigator
+    with pytest.raises(ValueError, match='wheel scale-factor state'):
+        LearnedStreamingNavigator(model=None,
+            motion_cfg=Config(pseudo='learned_vel', wheel_scale_state=True))
