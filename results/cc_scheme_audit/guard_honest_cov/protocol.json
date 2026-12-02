@@ -1,22 +1,28 @@
 {
-  "stage": "guard_honest_cov",
-  "registered": "2026-12-02 (UTC-8), committed BEFORE any calibration or evaluation run of these candidates; on branch direct/guard-accel-optin only (not for main, not a DETECTION v4)",
-  "goal": "make the guard filter B's covariance statistically honest without freezing the CUSUM monitor (the post-acceleration hold was rejected: it missed 10/24 of the 0.2 m/s ramps)",
-  "base_config": "the frozen v2/v3 DETECTION candidate (guard_nhc_colored_armed, cusum_k=6, cusum_h=100, monitor_arm_s=30); CUSUM parameters and criteria are NOT changed",
-  "candidates": {
-    "a_reseed_inflate": "Config.guard_reseed_inflate c: when B is (re)seeded from A, scale the rot+vel blocks of P by congruence (S P S, S = sqrt(c) on rot,vel). Reason: A can follow a same-sign GNSS error burst and then be overconfident when B copies it. Grid c in {1.5, 2, 3, 4, 6, 9}",
-    "b_leak_q": "Config.guard_pitch_leak_deg d: extra white accel process noise on B with density g*rad(d) (existing flag). Grid d in {0.1, 0.2, 0.4, 0.8, 1.6, 3.2}",
-    "c_reseed_vel_sigma": "Config.guard_reseed_vel_sigma s: add s^2 to every velocity-variance entry when B is (re)seeded. Grid s in {0.05, 0.1, 0.2, 0.3, 0.5} m/s",
-    "ab": "a and b together, each at its own selected value"
-  },
-  "splits_all_already_used_dev_seeds": {
-    "calibration": "997101-997112 and 997121 (13 clean seeds; includes the 997121 false alarm)",
-    "holdout": "997113-997120, 997122-997124 and 998520 (12 seeds; includes the 998520 false alarm)",
-    "disclosure": "all 25 seeds were seen during the earlier diagnosis, so this is a development comparison, not clean evidence. 998501-998530 and 998701+ are NOT used."
-  },
-  "calibration_rule": "on the calibration seeds, clean runs, B's joint 9-dim (rot,vel,pos) right-invariant NEES at every GNSS epoch with t >= 30 s. Select, per candidate, the SMALLEST grid value (grid starts at the identity: c=1 / d=0 / s=0) for which BOTH (i) the fraction of epochs with NEES9 > chi2_9(0.99)=21.67 is <= 0.01 AND (ii) the fraction with NEES9 > chi2_9(0.999)=27.88 is <= 0.001. If the identity already satisfies both, no inflation is justified and that candidate equals the base. If no grid value satisfies both, select the largest grid value and report it as failing. No criterion about alarms or attack delays is used for selection.",
-  "evaluation": "run each selected candidate (and base) once on the holdout seeds and on all 25 seeds: clean false alarms; attacks at 0.2/0.5/1.0 m/s from 300 s (stage-2 ramps) on seeds 997101-997124 only: pre-attack alarms, misses, median and max delay. Report holdout and all-25 separately; no re-selection after seeing evaluation numbers",
-  "success_hint": "descriptive only: 0 clean false alarms with 0 misses and delays not much worse than base. This stage cannot change confirmed_v08",
-  "workers": "<= 4",
-  "not_claimed": "not the DETECTION gate; development seeds only; CUSUM left unchanged so inflating B lowers q and may slow detection"
+ "stage": "guard_honest_cov",
+ "registered": "2026-12-02 (UTC-8), committed BEFORE any calibration or evaluation run of these candidates; on branch direct/guard-accel-optin only (not for main, not a DETECTION v4)",
+ "goal": "make the guard filter B's covariance statistically honest without freezing the CUSUM monitor (the post-acceleration hold was rejected: it missed 10/24 of the 0.2 m/s ramps)",
+ "base_config": "the frozen v2/v3 DETECTION candidate (guard_nhc_colored_armed, cusum_k=6, cusum_h=100, monitor_arm_s=30); CUSUM parameters and criteria are NOT changed",
+ "candidates": {
+  "a_reseed_inflate": "Config.guard_reseed_inflate c: when B is (re)seeded from A, scale the rot+vel blocks of P by congruence (S P S, S = sqrt(c) on rot,vel). Reason: A can follow a same-sign GNSS error burst and then be overconfident when B copies it. Grid c in {1.5, 2, 3, 4, 6, 9}",
+  "b_leak_q": "Config.guard_pitch_leak_deg d: extra white accel process noise on B with density g*rad(d) (existing flag). Grid d in {0.1, 0.2, 0.4, 0.8, 1.6, 3.2}",
+  "c_reseed_vel_sigma": "Config.guard_reseed_vel_sigma s: add s^2 to every velocity-variance entry when B is (re)seeded. Grid s in {0.05, 0.1, 0.2, 0.3, 0.5} m/s",
+  "ab": "a and b together, each at its own selected value"
+ },
+ "splits_all_already_used_dev_seeds": {
+  "calibration": "997101-997112 and 997121 (13 clean seeds; includes the 997121 false alarm)",
+  "holdout": "997113-997120, 997122-997124 and 998520 (12 seeds; includes the 998520 false alarm)",
+  "disclosure": "all 25 seeds were seen during the earlier diagnosis, so this is a development comparison, not clean evidence. 998501-998530 and 998701+ are NOT used."
+ },
+ "calibration_rule": "on the calibration seeds, clean runs, B's joint 9-dim (rot,vel,pos) right-invariant NEES at every GNSS epoch with t >= 30 s. Select, per candidate, the SMALLEST grid value (grid starts at the identity: c=1 / d=0 / s=0) for which BOTH (i) the fraction of epochs with NEES9 > chi2_9(0.99)=21.67 is <= 0.01 AND (ii) the fraction with NEES9 > chi2_9(0.999)=27.88 is <= 0.001. If the identity already satisfies both, no inflation is justified and that candidate equals the base. If no grid value satisfies both, select the largest grid value and report it as failing. No criterion about alarms or attack delays is used for selection.",
+ "evaluation": "run each selected candidate (and base) once on the holdout seeds and on all 25 seeds: clean false alarms; attacks at 0.2/0.5/1.0 m/s from 300 s (stage-2 ramps) on seeds 997101-997124 only: pre-attack alarms, misses, median and max delay. Report holdout and all-25 separately; no re-selection after seeing evaluation numbers",
+ "success_hint": "descriptive only: 0 clean false alarms with 0 misses and delays not much worse than base. This stage cannot change confirmed_v08",
+ "workers": "<= 4",
+ "not_claimed": "not the DETECTION gate; development seeds only; CUSUM left unchanged so inflating B lowers q and may slow detection",
+ "amendment_1": {
+  "when": "after the calibration run of a/b/c and BEFORE any holdout/attack evaluation",
+  "reason": "calibration showed candidate a (rot+vel congruence inflation, position block untouched) INCREASES the joint NEES (p99 23.6 -> 22.9 at c=1.5, then 25-62 at c>=2) because scaling the rot/vel marginals by c but their cross terms with position only by sqrt(c) breaks the strong vel-pos correlation (not a Loewner increase). So a is not a valid design as registered and fails the rule (no grid value passes); c (additive velocity variance) also fails (best p99 21.9 > 21.67 at every s up to 0.5).",
+  "added_candidate": "a2_reseed_inflate_all: guard_reseed_inflate c with guard_reseed_inflate_pos=True, i.e. P' = c*P on the whole rot/vel/pos block (Loewner-larger). Grid c in {1.0, 1.1, 1.25, 1.5, 2, 3}, same calibration seeds, same rule",
+  "evaluation_amendment": "holdout/attack evaluation runs: base, selected b (0.1 deg per registered rule), selected a2, a2+b, plus the registered-but-failing a at its fallback (largest grid value 9) and c at its fallback (0.5) are NOT evaluated because they fail calibration and a is shown to be mis-specified. Exploratory sensitivity rows (not selected by the rule, labelled as such): b at 0.2 and 0.4 deg."
+ }
 }

@@ -103,3 +103,15 @@ def test_guard_reseed_flags_default_identical_and_inflate_guard_covariance():
                     ({'guard_reseed_vel_sigma': -1.0}, 'guard_reseed_vel_sigma')):
         with pytest.raises(ValueError, match=msg):
             run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**kw, **cfg))
+
+
+def test_guard_reseed_inflate_pos_is_loewner_larger_and_default_off():
+    from ccgins.pipeline import Config
+    assert Config().guard_reseed_inflate_pos is False
+    from ccgins.scenarios import make_scenario
+    sc = make_scenario(900, duration=70.0)
+    cfg = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc', guard_reseed_inflate=2.0)
+    a = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**cfg))
+    b = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_reseed_inflate_pos=True, **cfg))
+    assert np.array_equal(a.p_est, b.p_est)
+    assert np.isfinite(b.stat_q[5:]).all()

@@ -90,6 +90,10 @@ class Config:
     # guard_reseed_vel_sigma adds this std (m/s) to every velocity component (additive variance).
     guard_reseed_inflate: float = 1.0
     guard_reseed_vel_sigma: float = 0.0
+    # If True, guard_reseed_inflate also scales the position block (P' = c*P on the whole nav 9x9
+    # block, a Loewner-larger covariance); if False the cross terms with position are only
+    # scaled by sqrt(c) (not a Loewner increase).
+    guard_reseed_inflate_pos: bool = False
     exclude_on_alarm: bool = True
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
@@ -450,7 +454,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         G = A.copy()
         if cfg.guard_reseed_inflate > 1.0 or cfg.guard_reseed_vel_sigma > 0.0:
             S = np.ones(G.P.shape[0])
-            S[0:6] = np.sqrt(cfg.guard_reseed_inflate)
+            S[0:9 if cfg.guard_reseed_inflate_pos else 6] = np.sqrt(cfg.guard_reseed_inflate)
             G.P = (S[:, None] * G.P) * S[None, :]
             if cfg.guard_reseed_vel_sigma > 0.0:
                 G.P[3:6, 3:6] += (cfg.guard_reseed_vel_sigma ** 2) * np.eye(3)
