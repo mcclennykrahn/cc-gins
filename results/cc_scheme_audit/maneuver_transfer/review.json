@@ -1,0 +1,15 @@
+{
+  "candidate_id": "scheme_resume_1796248942518371420",
+  "resumed_candidate": "maneuver_transfer_1796245005113753212",
+  "new_work": true,
+  "review": "PASS independent bounded review",
+  "pytest": "772 passed in 144.40s (0:02:24)",
+  "focused_independent": "17 passed in 9.50s",
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "detection": "FAIL",
+  "accuracy_promoted": false,
+  "maneuver_trial": "CLOSED_UNPROMOTED",
+  "production_fix": "Delayed-start live TCN window alignment",
+  "default_nhc_traces": "byte-identical before/after on 900,999901,999902"
+}

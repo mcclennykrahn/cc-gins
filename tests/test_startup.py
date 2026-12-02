@@ -195,3 +195,31 @@ def test_acceleration_ending_between_blocks_cannot_backdate_static_alignment():
     result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
     assert result.status == 'refused'
     assert result.info['static_accel_lower_mps2'] > StartupConfig().steady_max_accel
+
+
+def test_sensor_startup_waits_for_aligned_live_tcn_window(monkeypatch):
+    from ccgins import learning
+
+    truth, imu, gnss, spec, gs = _inputs(duration=20.)
+    start = sensor_startup(imu, gnss, gs.lever_arm, spec, gs)
+    assert start.status == 'ok'
+    cadence = 7
+    calls = []
+    predict = learning.predict
+
+    def capture(model, raw, idx, *, attitude, bias):
+        calls.append(raw.copy())
+        return predict(model, raw, idx, attitude=attitude, bias=bias)
+
+    monkeypatch.setattr(learning, 'predict', capture)
+    config = Config(startup='sensor', pseudo='hybrid', pseudo_every=cadence,
+                    monitor='dual')
+    log = run(truth, imu, gnss, spec, gs, config, model=learning.MotionNetTCN())
+    first_end = ((start.k + learning.WINDOW + cadence - 1) // cadence) * cadence
+    raw = np.column_stack((imu.gyro, imu.accel))
+    assert len(calls) == 2 * len(range(first_end, len(imu.t), cadence))
+    assert calls and np.isfinite(log.p_est).all()
+    for batch, end in enumerate(range(first_end, len(imu.t), cadence)):
+        expected = raw[end - learning.WINDOW:end]
+        np.testing.assert_array_equal(calls[2 * batch], expected)
+        np.testing.assert_array_equal(calls[2 * batch + 1], expected)

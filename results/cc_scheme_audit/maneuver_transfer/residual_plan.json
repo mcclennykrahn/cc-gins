@@ -1,0 +1,13 @@
+{
+  "audit_complete": false,
+  "confirmed_v08": false,
+  "DETECTION": "FAIL",
+  "priority_order": [
+    {"item": "Exposure and matched antenna scoring", "status": "closed at bffc942"},
+    {"item": "Long-gap along-track accuracy", "next": "Use paired receiver Doppler or wheel-speed data with measured correlations and matched field exposure. Retain the frozen maneuver confirmation failure and avoid optimizing on those seeds."},
+    {"item": "Causal startup availability", "next": "Separate alignment refusal or delay from inference runtime. Retain the TCN window regression and measure full by-30-s service on matched motion strata when a qualified model is available."},
+    {"item": "Uncertainty", "next": "Measure entry covariance, forward-speed observability, innovation serial dependence, and held-out NEES/NIS together across aided and outage segments."},
+    {"item": "Field and integrity", "next": "Collect matched-speed independent outage tails and address the unchanged DETECTION gate and HPL."},
+    {"item": "RTS", "next": "Evaluate only as an optional offline post-processing metric, with distinct evidence for recovery fix timing."}
+  ]
+}

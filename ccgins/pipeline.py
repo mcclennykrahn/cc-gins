@@ -13,7 +13,7 @@ from .adaptive import AdaptiveR
 from .filters import NoiseParams, make_filter
 from .geometry import euler_to_rot
 from .integrity import Cusum, GuardReferenceHealth, dr_statistic
-from .learning import WINDOW
+from .learning import WINDOW, MotionNetTCN
 from .sim import DEG
 from .timing import aci_outage_time
 from .range_coupling import BaselineRangeCoupler
@@ -421,6 +421,9 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
 
     attitude_window = deque(maxlen=WINDOW)
     guard_attitude_window = deque(maxlen=WINDOW)
+    # A TCN window needs one estimated attitude per IMU sample. Sensor
+    # startup begins that history at k_start. The legacy CNN uses only IMU.
+    first_live_epoch = k_start + WINDOW if isinstance(model, MotionNetTCN) else WINDOW
     for k in range(k_start, n - 1):
         if model is not None:
             from .learning import roll_pitch
@@ -488,7 +491,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         # roll/pitch, and CURRENT estimated biases applied to the trailing window.
         live_prediction = None
         guard_prediction = None
-        if model is not None and kk >= WINDOW and kk % cfg.pseudo_every == 0:
+        if model is not None and kk >= first_live_epoch and kk % cfg.pseudo_every == 0:
             from .learning import predict
             raw = np.concatenate([imu.gyro[kk-WINDOW:kk], imu.accel[kk-WINDOW:kk]], axis=1)
             mu_live, var_live = predict(model, raw, np.array([WINDOW]),
