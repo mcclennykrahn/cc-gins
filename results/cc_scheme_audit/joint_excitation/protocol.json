@@ -1,0 +1,22 @@
+{
+  "candidate_id": "bias_observability_1796224982062997907",
+  "parent": "7e4e057",
+  "new_work": true,
+  "seeds": [
+    900,
+    999201,
+    999202
+  ],
+  "config": "configs/example_sim.yaml",
+  "duration_s": 180,
+  "t_start": 30,
+  "arms": [
+    "native",
+    "yaw",
+    "speed",
+    "joint"
+  ],
+  "hypothesis": "joint H60 RMSE strictly lower than native and both single arms on every held-out",
+  "promotion": "none: changed scenario, unchanged estimator",
+  "production_navigation_changed": false
+}
