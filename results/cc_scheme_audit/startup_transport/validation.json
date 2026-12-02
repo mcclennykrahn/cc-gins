@@ -1,0 +1,34 @@
+{
+  "candidate_id": "startup_window_1796227515583549592",
+  "regression": "763 passed in 124.82s (0:02:04)",
+  "focused": "14 passed in 4.63s",
+  "warm_budget_json_exact": true,
+  "warm_signed_csv_exact": true,
+  "seeds": [
+    900,
+    999501,
+    999502
+  ],
+  "sensor_attempts": [
+    900,
+    999501,
+    999502,
+    169003,
+    169004
+  ],
+  "available_before_30_before_after": [
+    3,
+    3
+  ],
+  "late_before_after": [
+    1,
+    1
+  ],
+  "refused_before_after": [
+    1,
+    1
+  ],
+  "accuracy_promoted": false,
+  "DETECTION": "FAIL",
+  "confirmed_v08": false
+}

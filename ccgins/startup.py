@@ -107,6 +107,18 @@ def _attitude_chain(gyro, bg, dt, k0, k1):
     return out
 
 
+def _leveling_mean(accel, gyro, bg, dt, k0, k1, k_anchor):
+    """Average specific force in the anchor body, using start-tagged samples.
+
+    This removes attitude-average lag; it does not remove vehicle acceleration
+    or accelerometer bias. The caller must still establish a leveling interval.
+    Uses the same local, Earth-rate-neglected gyro transport as the startup chain.
+    """
+    chain = _attitude_chain(gyro, bg, dt, k0, k1)
+    common = np.einsum('nij,nj->ni', chain[:-1], accel[k0:k1]).mean(axis=0)
+    return chain[k_anchor-k0].T @ common
+
+
 def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig | None = None,
                    earth=None) -> StartupResult:
     """Replay successive GNSS epochs, freezing the first accepted causal decision.
@@ -191,7 +203,6 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
     if (n_static * dt >= cfg.static_min_s and not prefix_consumes_fixes
             and not static_accel_conflict):
         k_level0, k_level1 = 0, n_static
-        f_mean = accel[:n_static].mean(axis=0)
         info['leveling'] = 'static'
         if earth_rate is None:
             # Yaw rate of a stopped ground vehicle is zero; roll/pitch can still move
@@ -209,19 +220,20 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
             return StartupResult('refused', 'no static prefix or steady straight window '
                                  'for leveling before deadline', info=info)
         k_level0, k_level1, a_bound = level
-        f_mean = accel[k_level0:k_level1].mean(axis=0)
         info['leveling'] = 'steady_moving'
         info['steady_accel_bound_mps2'] = float(a_bound)
         info['gyro_bias_init'] = 'zero (no static interval)'
+    # Samples are expressed in different body frames, including while a stopped
+    # vehicle rocks on its suspension. Transport before averaging and assign the
+    # resulting vector to exactly the same anchor used by the attitude chain.
+    k_anchor = (k_level0 + k_level1) // 2
+    f_mean = _leveling_mean(accel, gyro, bg, dt, k_level0, k_level1, k_anchor)
     up = f_mean / np.linalg.norm(f_mean)
     tilt = np.degrees(np.arccos(np.clip(up[2], -1, 1)))
     info['tilt_deg'] = float(tilt)
     if tilt > cfg.max_tilt_deg:
         return StartupResult('refused', f'implausible leveling tilt {tilt:.1f} deg', info=info)
     # Attitude chain anchored at the middle of the leveling interval (yaw 0 frame).
-    k_anchor = (k_level0 + k_level1) // 2
-    # Level attitude at anchor: transport the mean "up" (averaged over the interval) - for a
-    # static prefix there is no rotation, for a steady window the turn is below 3 deg.
     R_anchor = _up_to_rot(up)
 
     # ---- 2. heading from GNSS course ------------------------------------------------
