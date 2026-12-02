@@ -91,6 +91,28 @@ def velocity_update(nav, z_nav, sigma, gate: float | None = None, force: bool = 
     return nav.update(z - nav.v, H, Rm, gate=gate, force=force)
 
 
+
+def gnss_cluster_stationary(times, pos, t, window_s, rms_lim, min_fixes=4):
+    """True if recent valid GNSS positions look like a static cluster.
+
+    Horizontal RMS about the window mean must be <= rms_lim, with at least
+    min_fixes samples in (t-window_s, t]. Independent of the filter.
+    """
+    import numpy as np
+    if window_s <= 0 or rms_lim <= 0 or min_fixes < 2:
+        return False
+    times = np.asarray(times, float)
+    pos = np.asarray(pos, float)
+    if times.size == 0 or pos.ndim != 2 or pos.shape[1] < 2:
+        return False
+    m = (times <= t) & (times > t - window_s)
+    if int(m.sum()) < min_fixes:
+        return False
+    xy = pos[m][:, :2]
+    rms = float(np.sqrt(np.mean(np.sum((xy - xy.mean(0)) ** 2, axis=1))))
+    return rms <= rms_lim
+
+
 def zupt_update(nav, sigma: float = 0.01, gate: float | None = None, force: bool = False):
     """Zero-velocity update: constrain the nav-frame velocity to zero."""
     return velocity_update(nav, np.zeros(3), sigma, gate=gate, force=force)

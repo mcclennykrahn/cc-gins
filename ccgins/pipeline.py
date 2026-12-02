@@ -17,7 +17,7 @@ from .learning import WINDOW
 from .sim import DEG
 from .timing import aci_outage_time
 from .range_coupling import BaselineRangeCoupler
-from .zupt import AdaptiveZeroVelocity, zupt_update, zaru_update, mounted_odometry_update, OdometryStopGuard
+from .zupt import AdaptiveZeroVelocity, zupt_update, zaru_update, mounted_odometry_update, OdometryStopGuard, gnss_cluster_stationary
 
 
 @dataclass
@@ -94,6 +94,15 @@ class Config:
     # block, a Loewner-larger covariance); if False the cross terms with position are only
     # scaled by sqrt(c) (not a Loewner increase).
     guard_reseed_inflate_pos: bool = False
+    # Experimental (opt-in, default off): ZUPT the guard only, confirmed by a
+    # GNSS position cluster (see gnss_cluster_stationary). The default two-epoch
+    # zupt_require_gnss_stop test is not used for this path (it cannot fire with
+    # 1 m GNSS). After an accepted guard ZUPT, skip reseeding B from A for
+    # guard_zupt_reseed_hold_s seconds so a later copy does not undo the ZUPT.
+    guard_zupt: bool = False
+    guard_zupt_cluster_s: float = 0.0
+    guard_zupt_cluster_rms: float = 3.0
+    guard_zupt_reseed_hold_s: float = 0.0
     exclude_on_alarm: bool = True
     init_seed: int = 0
     # real data: use the receiver's per-epoch std (GnssData.sigma_ep) floored at gnss_sigma_floor
@@ -359,6 +368,12 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
     if cfg.guard_pitch_leak_deg is not None and (
             not np.isfinite(cfg.guard_pitch_leak_deg) or cfg.guard_pitch_leak_deg <= 0):
         raise ValueError("guard_pitch_leak_deg must be None or a finite positive angle in degrees")
+    if cfg.guard_zupt and (not np.isfinite(cfg.guard_zupt_cluster_s) or cfg.guard_zupt_cluster_s <= 0):
+        raise ValueError("guard_zupt_cluster_s must be finite and positive when guard_zupt is set")
+    if not np.isfinite(cfg.guard_zupt_cluster_rms) or cfg.guard_zupt_cluster_rms <= 0:
+        raise ValueError("guard_zupt_cluster_rms must be finite and positive")
+    if not np.isfinite(cfg.guard_zupt_reseed_hold_s) or cfg.guard_zupt_reseed_hold_s < 0:
+        raise ValueError("guard_zupt_reseed_hold_s must be finite and nonnegative")
     if not np.isfinite(cfg.guard_reseed_inflate) or cfg.guard_reseed_inflate < 1.0:
         raise ValueError("guard_reseed_inflate must be finite and >= 1")
     if not np.isfinite(cfg.guard_reseed_vel_sigma) or cfg.guard_reseed_vel_sigma < 0:
@@ -380,8 +395,19 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             cfg.zupt_accel_var if cfg.zupt_accel_var is not None else 4*d['accel']**2/dt,
             cfg.zupt_gyro_var if cfg.zupt_gyro_var is not None else 4*d['gyro']**2/dt,
             dt=dt, gravity=9.81 if cfg.local_gravity is None else cfg.local_gravity)
+    guard_detector = None
+    if cfg.guard_zupt:
+        d = imu_spec.densities()
+        guard_detector = AdaptiveZeroVelocity(
+            cfg.zupt_accel_var if cfg.zupt_accel_var is not None else 4*d['accel']**2/dt,
+            cfg.zupt_gyro_var if cfg.zupt_gyro_var is not None else 4*d['gyro']**2/dt,
+            dt=dt, gravity=9.81 if cfg.local_gravity is None else cfg.local_gravity)
+    gnss_cluster_t = []
+    gnss_cluster_p = []
+    t_last_guard_zupt = -1e18
     motion = {"zupt_attempted": 0, "zupt_accepted": 0, "odometry_attempted": 0,
-              "odometry_accepted": 0, "zupt_times": []}
+              "odometry_accepted": 0, "zupt_times": [],
+              "guard_zupt_attempted": 0, "guard_zupt_accepted": 0, "guard_zupt_times": []}
     odo_stop = OdometryStopGuard(cfg.zupt_odometry_window_s)
     stop_verified = False
     stop_confirmations = 0
@@ -516,6 +542,22 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     motion['zaru_accepted'] = motion.get('zaru_accepted', 0) + int(zi.accepted)
             if B is not None:
                 zupt_update(B, cfg.zupt_sigma, gate=float(chi2.ppf(.999, 3)))
+        if guard_detector is not None and B is not None:
+            g_stat = guard_detector.step(imu.gyro[k], imu.accel[k], np.linalg.norm(B.v))
+            if g_stat and kk % cfg.motion_every == 0:
+                cluster_ok = gnss_cluster_stationary(
+                    np.asarray(gnss_cluster_t, float),
+                    np.asarray(gnss_cluster_p, float).reshape(-1, 3) if gnss_cluster_p else np.zeros((0, 3)),
+                    t, cfg.guard_zupt_cluster_s, cfg.guard_zupt_cluster_rms)
+                if cluster_ok:
+                    motion['guard_zupt_attempted'] += 1
+                    info = zupt_update(B, cfg.zupt_sigma, gate=float(chi2.ppf(.999, 3)))
+                    motion['guard_zupt_accepted'] += int(info.accepted)
+                    if info.accepted:
+                        motion['guard_zupt_times'].append(float(t))
+                        t_last_guard_zupt = float(t)
+                else:
+                    motion['unconfirmed_stop_vetoes'] += 1
         if kk in odo_at:
             j = odo_at[kk]
             if odometry.valid[j]:
@@ -668,6 +710,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             m = gnss_at[kk]
             if gnss.valid[m]:
                 zg = gnss.pos[m]
+                gnss_cluster_t.append(float(t))
+                gnss_cluster_p.append(np.asarray(zg, float).reshape(3).copy())
                 if epoch_variances is not None:
                     Rm = np.diag(epoch_variances[m])
                 slow_fix = False
@@ -757,13 +801,17 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             # Invalid placeholder rows are not received fixes. Like streaming,
             # defer boundary assessment until a valid fix supplies fresh evidence.
             if gnss.valid[m] and B is not None and (t - t_last_reset) >= cfg.dr_reset_period:
+                skip_reseed = (cfg.guard_zupt and cfg.guard_zupt_reseed_hold_s > 0
+                               and (t - t_last_guard_zupt) < cfg.guard_zupt_reseed_hold_s)
                 if grh is None:
-                    if not cus.alarm and cus.g < 0.25 * cfg.cusum_h and (t - t_last_gnss) < 1.5:
+                    if (not skip_reseed and not cus.alarm and cus.g < 0.25 * cfg.cusum_h
+                            and (t - t_last_gnss) < 1.5):
                         B = _guard_from_primary()
                         t_last_reset = t
                 else:
                     grh.check_fresh(t)
-                    if (grh.healthy and not cus.alarm and cus.g < 0.25 * cfg.cusum_h
+                    if (not skip_reseed and grh.healthy and not cus.alarm
+                            and cus.g < 0.25 * cfg.cusum_h
                             and (t - t_last_gnss) < 1.5):
                         B = _guard_from_primary()
                         grh.resets += 1

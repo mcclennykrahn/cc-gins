@@ -109,7 +109,8 @@ class StreamingNavigator:
         self._previous_fix = None
         self._odo_stop = OdometryStopGuard()
         self.motion = dict(zupt_attempted=0, zupt_accepted=0, odometry_attempted=0,
-                           odometry_accepted=0, zupt_times=[], unconfirmed_stop_vetoes=0)
+                           odometry_accepted=0, zupt_times=[], unconfirmed_stop_vetoes=0,
+                           guard_zupt_attempted=0, guard_zupt_accepted=0, guard_zupt_times=[])
 
     # ------------------------------------------------------------------ factories
     @classmethod

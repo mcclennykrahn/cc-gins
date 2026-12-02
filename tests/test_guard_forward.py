@@ -115,3 +115,45 @@ def test_guard_reseed_inflate_pos_is_loewner_larger_and_default_off():
     b = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_reseed_inflate_pos=True, **cfg))
     assert np.array_equal(a.p_est, b.p_est)
     assert np.isfinite(b.stat_q[5:]).all()
+
+
+def test_gnss_cluster_stationary_and_guard_zupt_defaults():
+    from ccgins.zupt import gnss_cluster_stationary
+    from ccgins.pipeline import Config
+    t = np.arange(0, 10, 1.0)
+    static = np.zeros((10, 3))
+    static[:, 0] = 0.5 * np.sin(t)  # 0.5 m scatter
+    static[:, 1] = 0.4 * np.cos(t)
+    assert gnss_cluster_stationary(t, static, 9.0, 6.0, 3.0)
+    moving = np.zeros((10, 3))
+    moving[:, 0] = 8.0 * t  # 8 m/s
+    assert not gnss_cluster_stationary(t, moving, 9.0, 6.0, 3.0)
+    assert not gnss_cluster_stationary(t[:2], static[:2], 1.0, 6.0, 3.0)
+    cfg = Config()
+    assert cfg.guard_zupt is False and cfg.guard_zupt_cluster_s == 0.0
+    assert cfg.guard_zupt_reseed_hold_s == 0.0
+    from ccgins.scenarios import make_scenario
+    sc = make_scenario(900, duration=70.0)
+    base_kw = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc')
+    a = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**base_kw))
+    b = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+            Config(guard_zupt=False, guard_zupt_cluster_s=0.0, guard_zupt_reseed_hold_s=0.0, **base_kw))
+    assert np.array_equal(a.p_est, b.p_est) and np.array_equal(a.stat_q, b.stat_q)
+    with pytest.raises(ValueError, match='guard_zupt_cluster_s'):
+        run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(guard_zupt=True, **base_kw))
+
+
+def test_guard_zupt_fires_on_known_stop_and_does_not_touch_primary():
+    from ccgins.scenarios import make_scenario
+    # 997121 has a 10.6 s stop at 408-419; run through 430 s.
+    sc = make_scenario(997121, duration=430.0)
+    kw = dict(filter='inekf', pseudo='nhc', monitor='dual', guard_forward='nhc',
+              gnss_colored=True, monitor_arm_s=30.0, cusum_k=6.0, cusum_h=100.0)
+    base = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec, Config(**kw))
+    gz = run(sc.truth, sc.imu, sc.gnss, sc.imu_spec, sc.gnss_spec,
+             Config(guard_zupt=True, guard_zupt_cluster_s=6.0, guard_zupt_cluster_rms=3.0,
+                    guard_zupt_reseed_hold_s=30.0, **kw))
+    times = gz.extra.get('motion', {}).get('guard_zupt_times', [])
+    assert any(408 <= t <= 419 for t in times), times
+    # main filter path is unchanged (same position estimates)
+    assert np.array_equal(base.p_est, gz.p_est)

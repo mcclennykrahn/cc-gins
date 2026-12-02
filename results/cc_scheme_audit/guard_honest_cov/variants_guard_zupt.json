@@ -1,0 +1,8 @@
+{
+ "EXPL_guard_zupt_cluster": {
+   "guard_zupt": true,
+   "guard_zupt_cluster_s": 6.0,
+   "guard_zupt_cluster_rms": 3.0,
+   "guard_zupt_reseed_hold_s": 30.0
+ }
+}

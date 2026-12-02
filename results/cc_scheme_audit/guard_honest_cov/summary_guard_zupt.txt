@@ -1,0 +1,9 @@
+== EXPL_guard_zupt_cluster {'guard_zupt': True, 'guard_zupt_cluster_s': 6.0, 'guard_zupt_cluster_rms': 3.0, 'guard_zupt_reseed_hold_s': 30.0}
+ holdout: clean n=12 false alarms 1 [(997115, 260.0)] mean q/3 0.992
+ all25: clean n=25 false alarms 3 [(997105, 250.0), (997115, 260.0), (997121, 468.0)] mean q/3 1.033
+  rate 0.2 holdout: n=11 pre-attack alarms 1 misses 0 delay median 71.0 max 98.0
+  rate 0.2 all24: n=24 pre-attack alarms 2 misses 0 delay median 59.0 max 107.0
+  rate 0.5 holdout: n=11 pre-attack alarms 1 misses 0 delay median 17.5 max 22.0
+  rate 0.5 all24: n=24 pre-attack alarms 2 misses 0 delay median 17.0 max 74.0
+  rate 1.0 holdout: n=11 pre-attack alarms 1 misses 0 delay median 9.5 max 12.0
+  rate 1.0 all24: n=24 pre-attack alarms 2 misses 0 delay median 9.0 max 19.0
