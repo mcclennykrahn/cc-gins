@@ -1,0 +1,31 @@
+{
+  "candidate_id": "startup_motion_1796242506328172563",
+  "paired_trace_comparisons": [
+    {
+      "seed": 900,
+      "max_error_difference_m": 7.389644451905042e-13,
+      "max_covariance_difference": 4.547473508864641e-13
+    },
+    {
+      "seed": 999801,
+      "max_error_difference_m": 4.547473508864641e-13,
+      "max_covariance_difference": 1.1368683772161603e-13
+    },
+    {
+      "seed": 999802,
+      "max_error_difference_m": 4.547473508864641e-13,
+      "max_covariance_difference": 5.115907697472721e-13
+    },
+    {
+      "seed": 169003,
+      "max_error_difference_m": 5.115907697472721e-13,
+      "max_covariance_difference": 3.197442310920451e-14
+    }
+  ],
+  "service_before30s": {
+    "linear": 3,
+    "quadratic": 3,
+    "total": 5
+  },
+  "promoted": false
+}

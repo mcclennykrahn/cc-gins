@@ -1,0 +1,23 @@
+# Independent bounded review — PASS
+
+Reviewer: separate child agent `/root/review`. Final code, numerical evidence, report.md, summary.json and build_report.py reviewed: PASS for the bounded delivery. No blocking findings. This is not whole-scheme acceptance.
+
+Scope: `ccgins/startup.py` helper extraction, optional `scripts/audit_startup_acceleration.py`, its tests, new `scripts/audit_startup_motion.py`, fresh seeds900/999801/999802 and retained startup challenge169003/169004. No production navigation changes made by reviewer.
+
+- Extracted linear helper preserves previous formula and operation ordering. Native acceptance thresholds remain unchanged. Optional quadratic patch is scoped and cannot persist into production.
+- Quadratic velocity is the derivative at centered mean time; variance uses the actual design. Asymmetric-time analytic test catches omitted-variable bias. Symmetric regular epochs yield the same velocity/variance. Additional parameter reduces residual degrees of freedom, so unchanged numeric residual threshold does not preserve false acceptance probability; this remains an unpromoted experiment.
+- New motion diagnostic freezes `sensor_startup` before accessing truth. No truth argument reaches alignment. Both noisy/noiseless positions are regressed at the same sampled epochs; body-heading comparison uses mean epoch. Code explicitly discloses antenna course, speed-only gate, and diagnostic windows after acceptance. Zero-speed course is undefined physically and those angles are not interpreted as a heading validation.
+- Independent verifier reconstructed44 H/V segment records from raw CSV/NPZ and280 velocity fits via a separate intercept+slope least-squares design. All passed. Refused output is not scored. Warm baseline uses same-time IMU origin; actual GNSS reference uses antenna.
+- Trial acceptance:900/999801/999802 at10s;169003 at38s;169004 refused. Same under both models. Service before30s is3/5. Signed trial-error deltas<=7.39e-13m, covariance deltas<=5.12e-13; no meaningful accuracy or availability improvement.
+- Independent truth-only check:169003 first moves33.46s;169004 first moves111.81s. Both have exact zero true forward speed before30s;169004 remains stopped throughout60s deadline. This is a motion/heading information limitation for these seeds, not evidence of a noisy speed-fit implementation bug.
+- Focused regression independently run:4 passed in2.13s (`tests/test_startup_acceleration.py`, `tests/test_startup_multiscale.py`). Resumed full suite observed:767 passed149.74s.
+
+Evidence: `verification.json`, `verify_independent.py`, `stationarity.json`; parent regression `course_acceleration_1796228491648712700/pytest_resumed.txt`. DETECTION remains FAIL and confirmed_v08=false. No inferred95% coverage, HPL, field validation or whole-scheme correctness claim.
+
+## Final report and prior closure review
+
+Final report numerical tables agree with independently reconstructed records and JSON. Whole-scheme source citations checked against current simulator, propagation, measurement, initialization and constraint code. The report distinguishes implementation approximations from newly confirmed bugs, finds no new defect, and does not imply the entire scheme is proven correct. Its realistic drift scales are explicitly priors, not filter guarantees. Historical7.173m/28m is separated from the fresh7.049255m/27.843559m result. GNSS point, t_start, terminal recovery, conditional late output and outage windows are disclosed.
+
+The genuinely incomplete `course_acceleration_1796228491648712700` delivery can be closed using its existing independent PASS review plus the now completed767-pass regression; that review records the prior test FAIL, analytic fixture correction, and re-review PASS. The new report explicitly closes the structural quadratic trial unpromoted and reports fresh held-outs rather than recycling only older evidence. Default warm-navigation unchanged evidence remains in prior before/after signed CSV/budget records. No new production correctness or accuracy promotion is claimed. DETECTION FAIL and confirmed_v08=false remain intact.
+
+Residual acceptance limits remain: native forward-speed observability in gaps, calibrated joint uncertainty, deployable startup requirements for stationary/actually-moving routes, Earth-aware startup, HPL and independent field validation. Small five-route findings cannot establish service reliability. Commit/push is acceptable for intended code/evidence paths only after parent confirms the recorded full regression and manifests; exclude .dsh-prompts, raw logs, demo dirt and docs/target deletions.

@@ -119,6 +119,13 @@ def _leveling_mean(accel, gyro, bg, dt, k0, k1, k_anchor):
     return chain[k_anchor-k0].T @ common
 
 
+def _course_fit(tc, ps, sig_h):
+    """Linear antenna velocity at the mean epoch and its white-noise scale."""
+    vel = tc @ (ps - ps.mean(axis=0)) / (tc @ tc)
+    resid = ps - ps.mean(axis=0) - np.outer(tc, vel)
+    return vel, resid, sig_h / np.sqrt(tc @ tc)
+
+
 def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig | None = None,
                    earth=None) -> StartupResult:
     """Replay successive GNSS epochs, freezing the first accepted causal decision.
@@ -257,12 +264,11 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
             reasons['insufficient_fixes'] = reasons.get('insufficient_fixes', 0) + 1
             continue
         tc = ts - ts.mean()
-        vel = tc @ (ps - ps.mean(axis=0)) / (tc @ tc)
+        vel, resid, sv = _course_fit(tc, ps, sig_h)
         speed = float(np.hypot(vel[0], vel[1]))
         if speed < cfg.min_speed:
             reasons['low_speed'] = reasons.get('low_speed', 0) + 1
             continue
-        resid = ps - ps.mean(axis=0) - np.outer(tc, vel)
         rms_h = float(np.sqrt(np.mean(np.sum(resid[:, :2]**2, axis=1)) / 2))
         if rms_h > cfg.max_residual_k * sig_h:
             reasons['fit_residual'] = reasons.get('fit_residual', 0) + 1
@@ -299,7 +305,6 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         v_now = R_now @ np.array([u, 0., 0.])
         p_now = gp[j] - R_now @ lever
         # ---- 3. covariance from the same physics ----
-        sv = sig_h / np.sqrt(tc @ tc)
         span = (k_now - k_mid) * dt
         ab = imu_spec.accel_bias_sigma * 1e-3 * 9.81
         # unmodelled vehicle acceleration during a moving leveling window tilts 'up' by a/g

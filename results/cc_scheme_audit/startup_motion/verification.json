@@ -1,0 +1,63 @@
+{
+  "segment_reconstructions": 44,
+  "motion_windows_independently_fit": 280,
+  "paired": [
+    {
+      "seed": 900,
+      "max_abs_error_delta": 7.389644451905042e-13,
+      "max_abs_cov_delta": 4.547473508864641e-13
+    },
+    {
+      "seed": 999801,
+      "max_abs_error_delta": 4.547473508864641e-13,
+      "max_abs_cov_delta": 1.1368683772161603e-13
+    },
+    {
+      "seed": 999802,
+      "max_abs_error_delta": 4.547473508864641e-13,
+      "max_abs_cov_delta": 5.115907697472721e-13
+    },
+    {
+      "seed": 169003,
+      "max_abs_error_delta": 5.115907697472721e-13,
+      "max_abs_cov_delta": 3.197442310920451e-14
+    }
+  ],
+  "motion_summary": [
+    {
+      "seed": 900,
+      "observed_speed_gate_windows_before30": 20,
+      "noiseless_speed_gate_windows_before30": 20,
+      "max_noiseless_speed_before30": 14.002618130342311,
+      "max_noiseless_speed_by60": 16.913589105484316
+    },
+    {
+      "seed": 999801,
+      "observed_speed_gate_windows_before30": 20,
+      "noiseless_speed_gate_windows_before30": 20,
+      "max_noiseless_speed_before30": 9.760187246857772,
+      "max_noiseless_speed_by60": 9.776250881313056
+    },
+    {
+      "seed": 999802,
+      "observed_speed_gate_windows_before30": 20,
+      "noiseless_speed_gate_windows_before30": 20,
+      "max_noiseless_speed_before30": 18.914588143361648,
+      "max_noiseless_speed_by60": 18.914588143361648
+    },
+    {
+      "seed": 169003,
+      "observed_speed_gate_windows_before30": 0,
+      "noiseless_speed_gate_windows_before30": 0,
+      "max_noiseless_speed_before30": 0.0020254320765259945,
+      "max_noiseless_speed_by60": 16.557662888922675
+    },
+    {
+      "seed": 169004,
+      "observed_speed_gate_windows_before30": 0,
+      "noiseless_speed_gate_windows_before30": 0,
+      "max_noiseless_speed_before30": 0.0019671761251161,
+      "max_noiseless_speed_by60": 0.0032467372347794016
+    }
+  ]
+}

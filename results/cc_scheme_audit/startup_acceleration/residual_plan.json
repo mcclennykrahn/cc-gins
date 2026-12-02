@@ -1,0 +1,17 @@
+{
+  "status": "MID_AUDIT",
+  "confirmed_v08": false,
+  "DETECTION": "FAIL",
+  "promoted": false,
+  "external_blocker": null,
+  "next_steps": [
+    "Define stationary heading-unknown service separately from navigation-ready service.",
+    "Freeze truly moving-from-start routes for startup protocol evaluation.",
+    "Improve pre-gap forward-speed/bias observability with physically justified sensor-only maneuvers or explicitly optional independent speed aiding.",
+    "Joint covariance calibration, Earth-aware startup, HPL and independent matched-speed field outage validation."
+  ],
+  "closed": [
+    "Historical exposure/antenna audits",
+    "Resumed quadratic startup trial: no availability gain; fresh held-outs confirm negative result."
+  ]
+}

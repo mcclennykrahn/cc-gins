@@ -1,0 +1,30 @@
+{
+  "candidate_id": "course_acceleration_1796228491648712700",
+  "reviewer": "independent child agent /root/review",
+  "verdict": "PASS",
+  "scope": "bounded optional quadratic startup course experiment, default refactor, tests, final numerical evidence and report; full regression is a separate delivery prerequisite",
+  "blocking_findings": [],
+  "focused_regression": "4 passed in 1.67s",
+  "independent_checks": {
+    "segment_H_and_V_metric_reconstructions": 32,
+    "native_before_after_budget_and_signed_trace_exact_equality_seeds": [900, 999701, 999702],
+    "default_parent_startup_state_covariance_exact_equality_seeds": [900, 169003],
+    "full_vs_accepted_prefix_state_covariance_exact_equality": [[900, "linear"], [900, "quadratic"], [169003, "linear"], [169003, "quadratic"]],
+    "all_recorded_attempts_no_later_than_acceptance": true,
+    "refused_seed169004_not_scored": true,
+    "service_before30s": "3/5 under both models",
+    "quadratic_mean_epoch_derivative_and_design_variance": "correct under full-rank sampled timestamps; tested asymmetric epoch omitted-variable bias and symmetric equality"
+  },
+  "history": [
+    "Initial focused test FAIL: arbitrary assertion demanded linear bias>.01 although fixture bias=.008323. Requested correction.",
+    "Re-review PASS after replacing threshold with exact analytic omitted-variable bias and nonzero test; independent focused rerun4/4 passes."
+  ],
+  "limitations": [
+    "No native accuracy or startup service promotion; optional experiment CLOSED_UNPROMOTED.",
+    "Quadratic fit adds a parameter, changes residual degrees of freedom and false-acceptance despite unchanged numeric gates; report explicitly discloses this.",
+    "Regular symmetric1Hz windows give identical mean-epoch linear/quadratic velocities and nominal white-noise variance; candidate cannot resolve low-speed rejection on these windows.",
+    "Correlation, shared fixes, Earth-aware startup, independent field evidence and uncertainty calibration remain unresolved.",
+    "No whole-scheme PASS or V0.8 acceptance; DETECTION remains FAIL."
+  ],
+  "minor_report_corrections_requested": "Correct extraction call citation to startup.py267 and uncertainty313-315; use directly runnable --seeds 900 in reproduction command."
+}

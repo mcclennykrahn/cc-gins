@@ -1,0 +1,31 @@
+{
+  "native_exact": true,
+  "trial_trace_checks": [
+    {
+      "seed": 900,
+      "exact_trial_trace_equal": false
+    },
+    {
+      "seed": 999701,
+      "exact_trial_trace_equal": false
+    },
+    {
+      "seed": 999702,
+      "exact_trial_trace_equal": true
+    },
+    {
+      "seed": 169003,
+      "exact_trial_trace_equal": false
+    },
+    {
+      "seed": 169004,
+      "exact_trial_trace_equal": null
+    }
+  ],
+  "service_before_scoring": {
+    "linear": 3,
+    "quadratic": 3,
+    "total": 5
+  },
+  "promoted": false
+}
