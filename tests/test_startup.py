@@ -111,3 +111,55 @@ def test_sensor_startup_rejects_warm_only_options():
         run(truth, imu, gnss, spec, gs, Config(startup='bogus'))
     with pytest.raises(ValueError):
         StreamingNavigator.from_truth(truth, spec, gs, Config(startup='sensor'))
+
+
+def test_quiet_translation_starts_without_waiting_for_future_motion():
+    # Exact steady forward motion is indistinguishable from rest to the IMU.
+    # GNSS establishes the forward course; a longer quiet recording must not
+    # extend the leveling interval indefinitely and prevent an available fix.
+    dt = .01
+    t = np.arange(2001) * dt
+    zeros = np.zeros((len(t), 3))
+    accel = zeros.copy()
+    accel[:, 2] = 9.81
+    imu = ImuData(t, zeros, accel, zeros, zeros, dt)
+    idx = np.arange(100, len(t), 100)
+    pos = np.zeros((len(idx), 3))
+    pos[:, 0] = 10 * t[idx]
+    gnss = GnssData(t[idx], idx, pos, np.ones(len(idx), bool),
+                    np.zeros(len(idx), bool), np.array([1., 1., 2.]))
+    from ccgins.sim import ImuSpec, GnssSpec
+    result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
+    assert result.status == 'ok' and result.t <= 30.
+    assert result.info['leveling'] == 'steady_moving'
+    assert result.info['static_prefix_s'] == 20.
+    np.testing.assert_allclose(result.v, [10., 0., 0.], atol=1e-12)
+    # Re-run with only data available at the accepted epoch (no future samples).
+    imu_prefix = dataclasses.replace(imu, **{
+        name: getattr(imu, name)[:result.k + 1]
+        for name in ('t', 'gyro', 'accel', 'gyro_bias', 'accel_bias')})
+    mask = gnss.t <= result.t
+    gnss_prefix = dataclasses.replace(gnss, **{
+        name: getattr(gnss, name)[mask]
+        for name in ('t', 'idx', 'pos', 'valid', 'spoofed')})
+    prefix = sensor_startup(imu_prefix, gnss_prefix, np.zeros(3), ImuSpec(), GnssSpec())
+    assert prefix.status == 'ok' and prefix.t == result.t
+    for name in ('R', 'v', 'p', 'bg', 'P0'):
+        np.testing.assert_array_equal(getattr(result, name), getattr(prefix, name))
+
+
+def test_quiet_constant_acceleration_is_not_used_as_gravity():
+    from ccgins.sim import ImuSpec, GnssSpec
+    dt = .01
+    t = np.arange(2001) * dt
+    zeros = np.zeros((len(t), 3))
+    accel = zeros.copy()
+    accel[:, 0], accel[:, 2] = 1., 9.81
+    imu = ImuData(t, zeros, accel, zeros, zeros, dt)
+    idx = np.arange(100, len(t), 100)
+    pos = np.zeros((len(idx), 3))
+    pos[:, 0] = 10 * t[idx] + .5 * t[idx]**2
+    gnss = GnssData(t[idx], idx, pos, np.ones(len(idx), bool),
+                    np.zeros(len(idx), bool), np.array([1., 1., 2.]))
+    result = sensor_startup(imu, gnss, np.zeros(3), ImuSpec(), GnssSpec())
+    assert result.status == 'refused' and 'leveling' in result.reason

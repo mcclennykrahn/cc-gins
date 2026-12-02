@@ -125,7 +125,17 @@ def sensor_startup(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg: StartupConfig
     info['static_prefix_s'] = n_static * dt
     bg = np.zeros(3)
     bg_sigma = np.full(3, 40 * DEG / 3600)
-    if n_static * dt >= cfg.static_min_s:
+    # Quiet IMU data cannot distinguish rest from uniform translation. If the
+    # quiet prefix consumes every possible course epoch, try the independently
+    # GNSS-acceleration-bounded moving-leveling path instead of refusing solely
+    # because heading must follow that prefix. Never shorten it and assume rest:
+    # sustained acceleration can also have constant, quiet specific force.
+    valid_before_deadline = (np.asarray(gnss.valid)
+                             & (np.asarray(gnss.t) - t[0] <= cfg.deadline_s))
+    prefix_consumes_fixes = (np.any(valid_before_deadline)
+                            and not np.any(valid_before_deadline
+                                           & (np.asarray(gnss.idx) > n_static)))
+    if n_static * dt >= cfg.static_min_s and not prefix_consumes_fixes:
         k_level0, k_level1 = 0, n_static
         f_mean = accel[:n_static].mean(axis=0)
         info['leveling'] = 'static'
