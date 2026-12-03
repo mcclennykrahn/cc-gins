@@ -244,7 +244,15 @@ class StreamingNavigator:
         if self.detector is not None and self.detector.quiet == 0:
             self._stop = False
             self._confirmations = 0
-        allowed = self._stop or not self.cfg.zupt_require_gnss_stop or (self.cfg.zupt_odometry_stop and self._odo_stop.confirmed(t))
+        wheel_stop_prior = self._odo_stop.confirmed(t)
+        # Current rejected/moving evidence must revoke rest before ZUPT.
+        if o is not None and o.valid[0]:
+            self.motion['odometry_attempted'] += 1
+            info = mounted_odometry_update(self.filter, o.speed[0], o.sigma[0], gyro, o.C_vb, o.lever_b)
+            self.motion['odometry_accepted'] += int(info.accepted)
+            self._odo_stop.observe(t, o.speed[0], o.sigma[0], info.accepted)
+
+        allowed = self._stop or not self.cfg.zupt_require_gnss_stop or (self.cfg.zupt_odometry_stop and wheel_stop_prior and self._odo_stop.confirmed(t))
         if stationary and self._index % self.cfg.motion_every == 0:
             if allowed:
                 self.motion['zupt_attempted'] += 1
@@ -259,11 +267,6 @@ class StreamingNavigator:
                         self.motion['zaru_accepted'] = self.motion.get('zaru_accepted', 0) + int(zi.accepted)
             else:
                 self.motion['unconfirmed_stop_vetoes'] += 1
-        if o is not None and o.valid[0]:
-            self.motion['odometry_attempted'] += 1
-            info = mounted_odometry_update(self.filter, o.speed[0], o.sigma[0], gyro, o.C_vb, o.lever_b)
-            self.motion['odometry_accepted'] += int(info.accepted)
-            self._odo_stop.observe(t, o.speed[0], o.sigma[0], info.accepted)
 
     def push_gnss(self, t: float, pos, cov) -> None:
         """Push a finite GNSS antenna position with positive-semidefinite covariance.

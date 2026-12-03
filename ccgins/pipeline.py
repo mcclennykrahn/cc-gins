@@ -447,6 +447,17 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         j = odo_at.get(kk)
         if j is not None and not odometry.valid[j]:
             odo_stop.invalidate()
+        wheel_stop_prior = odo_stop.confirmed(t)
+        # Consume current wheel evidence before deciding whether rest is supported.
+        if j is not None and odometry.valid[j]:
+            motion['odometry_attempted'] += 1
+            for F in ([A] if B is None else [A, B]):
+                info = mounted_odometry_update(F, odometry.speed[j], odometry.sigma[j],
+                    imu.gyro[k], odometry.C_vb, odometry.lever_b)
+                if F is A:
+                    motion['odometry_accepted'] += int(info.accepted)
+                    odo_stop.observe(t, odometry.speed[j], odometry.sigma[j], info.accepted)
+
         # A quiet IMU and a small FILTER speed cannot independently prove rest.
         # Once GNSS has confirmed rest, retain it through an outage only while
         # the IMU dwell remains uninterrupted. New outage stops need the opt-in
@@ -455,7 +466,7 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             stop_verified = False
             stop_confirmations = 0
         stop_allowed = (stop_verified or not cfg.zupt_require_gnss_stop or
-                        (cfg.zupt_odometry_stop and odo_stop.confirmed(t)))
+                        (cfg.zupt_odometry_stop and wheel_stop_prior and odo_stop.confirmed(t)))
         if stationary and not stop_allowed and kk % cfg.motion_every == 0:
             motion['unconfirmed_stop_vetoes'] += 1
         if stationary and stop_allowed and kk % cfg.motion_every == 0:
@@ -471,14 +482,6 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     motion['zaru_accepted'] = motion.get('zaru_accepted', 0) + int(zi.accepted)
             if B is not None:
                 zupt_update(B, cfg.zupt_sigma, gate=float(chi2.ppf(.999, 3)))
-        if j is not None and odometry.valid[j]:
-            motion['odometry_attempted'] += 1
-            for F in ([A] if B is None else [A, B]):
-                info = mounted_odometry_update(F, odometry.speed[j], odometry.sigma[j],
-                    imu.gyro[k], odometry.C_vb, odometry.lever_b)
-                if F is A:
-                    motion['odometry_accepted'] += int(info.accepted)
-                    odo_stop.observe(t, odometry.speed[j], odometry.sigma[j], info.accepted)
 
         if kk in heading_at and heading.valid[heading_at[kk]]:
             from .heading import heading_update
