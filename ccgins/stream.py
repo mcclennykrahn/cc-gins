@@ -247,7 +247,8 @@ class StreamingNavigator:
                 self.motion['zupt_accepted'] += int(info.accepted)
                 if info.accepted:
                     self.motion['zupt_times'].append(float(t))
-                    if self._zaru_gyro is not None:
+                    if (self._zaru_gyro is not None
+                            and self.detector.quiet >= self.cfg.motion_every):
                         zi = zaru_update(self.filter, self._zaru_gyro, self._zupt_gyro_density,
                                          self.dt, gate=float(chi2.ppf(.999, 1)))
                         self.motion['zaru_accepted'] = self.motion.get('zaru_accepted', 0) + int(zi.accepted)

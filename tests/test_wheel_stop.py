@@ -119,9 +119,11 @@ def test_pipeline_stop_updates_fire_only_when_configured():
             odometry=odo)
 
 
-def test_earth_aware_wheel_stop_batch_stream_parity():
+@pytest.mark.parametrize('motion_every', [10, 200])
+def test_earth_aware_wheel_stop_batch_stream_parity(motion_every):
     raw = load_config('configs/example_sim_wheel_stop.yaml')
     raw['scenario']['duration'] = 8.0
+    raw['filter']['motion_every'] = motion_every
     raw['filter']['earth_rate_enu'] = [0., 5.156304e-5, 5.156304e-5]
     truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=900)
     odo = _wheel_input(raw, truth, 900)
@@ -135,7 +137,13 @@ def test_earth_aware_wheel_stop_batch_stream_parity():
     for t, acc, gyro in zip(imu.t, imu.accel, imu.gyro):
         nav.push_imu(t, acc, gyro)
 
-    assert nav.motion['zaru_accepted'] > 0
+    if motion_every == 200:
+        # ZUPTs pass dwell, but this noisy route has no qualifying full
+        # two-second quiet gyro window at a motion update epoch.
+        assert nav.motion['zupt_accepted'] > 0
+        assert nav.motion.get('zaru_accepted', 0) == 0
+    else:
+        assert nav.motion['zaru_accepted'] > 0
     assert nav.motion == batch.extra['motion']
     np.testing.assert_allclose(nav.filter.p, batch.p_est[-1], atol=1e-10, rtol=0)
     np.testing.assert_allclose(nav.filter.bg, batch.extra['bias_est'][-1, :3], atol=1e-12, rtol=0)
@@ -145,3 +153,17 @@ def test_earth_aware_wheel_stop_batch_stream_parity():
     with pytest.raises(ValueError, match="odometry_window_s"):
         StreamingNavigator.from_truth(
             truth, spec, gs, dataclasses.replace(cfg, zupt_odometry_window_s=-1.0))
+
+
+def test_long_zaru_window_can_include_rotation_before_endpoint_stop():
+    from ccgins.zupt import AdaptiveZeroVelocity
+
+    detector = AdaptiveZeroVelocity(0.01, 1e-6, dt=.01)
+    gyro = np.zeros((1000, 3))
+    gyro[:800, 2] = .01
+    for sample in gyro:
+        stationary = detector.step(sample, np.array([0., 0., 9.81]), 0.)
+    assert stationary
+    assert detector.quiet < len(gyro)
+    assert gyro[:, 2].mean() == pytest.approx(.008)
+    assert np.all(gyro[-detector.quiet:, 2] == 0.)

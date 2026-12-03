@@ -106,7 +106,7 @@ class Config:
     zupt_gyro_var: float | None = None
     zupt_odometry_stop: bool = False  # explicit independent wheel-zero confirmation
     zupt_odometry_window_s: float = 0.0  # >0: windowed statistical wheel-zero test
-    zaru: bool = False  # yaw-axis zero angular-rate update with every accepted ZUPT
+    zaru: bool = False  # accepted ZUPT + full uninterrupted quiet gyro window
     # Process noise with vibration evaluated at the filter's own speed estimate each step
     # (causal), instead of the fixed 12 m/s nominal of NoiseParams.from_spec.
     speed_scheduled_q: bool = False
@@ -461,7 +461,8 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
             motion['zupt_accepted'] += int(info.accepted)
             if info.accepted:
                 motion['zupt_times'].append(float(t))
-                if cfg.zaru:
+                # An endpoint stop does not establish rest over a long window.
+                if cfg.zaru and detector.quiet >= cfg.motion_every:
                     w = imu.gyro[max(0, k - cfg.motion_every + 1):k + 1]
                     zi = zaru_update(A, w, imu_spec.densities()['gyro'], dt, gate=float(chi2.ppf(.999, 1)))
                     motion['zaru_accepted'] = motion.get('zaru_accepted', 0) + int(zi.accepted)
