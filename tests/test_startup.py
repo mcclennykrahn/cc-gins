@@ -31,6 +31,32 @@ def test_static_prefix_stops_at_motion_onset():
     assert end == 300
 
 
+@pytest.mark.parametrize('pitch_deg', [-15., 0., 15.])
+def test_steady_grade_startup_recovers_body_forward_speed(pitch_deg):
+    """GNSS horizontal speed must be lifted onto the leveled forward axis."""
+    from ccgins.geometry import euler_to_rot
+    from ccgins.sim import ImuSpec, GnssSpec
+
+    dt = .01
+    t = np.arange(2001) * dt
+    R = euler_to_rot(.05, np.radians(pitch_deg), .7)
+    velocity = R @ np.array([10., 0., 0.])
+    zeros = np.zeros((len(t), 3))
+    accel = np.tile(R.T @ np.array([0., 0., 9.81]), (len(t), 1))
+    imu = ImuData(t, zeros, accel, zeros, zeros, dt)
+    idx = np.arange(0, len(t), 100)
+    lever = np.array([.5, 0., 1.2])
+    positions = t[idx, None] * velocity + R @ lever
+    gnss = GnssData(t[idx], idx, positions, np.ones(len(idx), bool),
+                    np.zeros(len(idx), bool), np.array([1., 1., 2.]))
+    res = sensor_startup(imu, gnss, lever, ImuSpec(), GnssSpec())
+    assert res.status == 'ok'
+    assert res.info['leveling'] == 'steady_moving'
+    np.testing.assert_allclose(res.R, R, atol=1e-12)
+    np.testing.assert_allclose(res.v, velocity, atol=1e-12)
+    np.testing.assert_allclose(res.p, t[res.k] * velocity, atol=1e-12)
+
+
 def test_sensor_startup_is_close_to_truth_and_within_its_covariance():
     truth, imu, gnss, spec, gs = _inputs()
     res = sensor_startup(imu, gnss, gs.lever_arm, spec, gs)

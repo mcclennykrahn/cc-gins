@@ -296,8 +296,15 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         v_imu = vel - Rz(psi) @ R_mid @ np.cross(w_mid, lever)
         psi = np.arctan2(v_imu[1], v_imu[0]) - _yaw(R_mid)
         R_now = Rz(psi) @ R_now0
-        # forward speed transported from mid-window with forward specific force
-        u = float(np.hypot(v_imu[0], v_imu[1]))
+        # Course fitting measures horizontal speed. Lift it onto the leveled
+        # forward axis before transporting body speed; on a grade |v_h|=u*cos(pitch).
+        # Keep the noisier GNSS vertical velocity out of the forward estimate.
+        forward_projection = float(np.hypot(R_mid[0, 0], R_mid[1, 0]))
+        if forward_projection < 1e-6:
+            reasons['vertical_forward_axis'] = reasons.get('vertical_forward_axis', 0) + 1
+            continue
+        forward_speed = float(np.hypot(v_imu[0], v_imu[1])) / forward_projection
+        u = forward_speed
         for k in range(k_mid, k_now):
             Rk = Rz(psi) @ R_base @ chain[k]
             a_nav = Rk @ accel[k] + np.array([0., 0., -g])
@@ -312,7 +319,8 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         sig_tilt = np.sqrt((ab / g)**2 + (0.2 * DEG)**2 + (a_lvl / g)**2)
         sig_yaw = np.sqrt((sv / speed)**2 + (cfg.slip_deg * DEG)**2
                           + (bg_sigma[2] * (k_now - k_mid) * dt)**2)
-        sig_vel = np.sqrt(sv**2 + (ab * span)**2 + (speed * cfg.slip_deg * DEG)**2)
+        sig_vel = np.sqrt((sv / forward_projection)**2 + (ab * span)**2
+                          + (forward_speed * cfg.slip_deg * DEG)**2)
         P0 = np.zeros((15, 15))
         P0[0:3, 0:3] = np.diag([sig_tilt, sig_tilt, sig_yaw])**2
         P0[3:6, 3:6] = np.eye(3) * sig_vel**2
