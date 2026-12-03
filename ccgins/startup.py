@@ -351,15 +351,22 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         ba_var = ((max(8., imu_spec.accel_bias_sigma) * 1e-3 * 9.81)**2
                   + d['accel_bias_rw']**2 * bias_age)
         P0[12:15, 12:15] = np.eye(3) * ba_var
+        # v_now = R_now * [u, 0, 0]: a common nav attitude perturbation
+        # rotates the velocity too, dv = -skew(v_now)*dtheta + dv_residual.
+        # sig_vel retains the conservative independent residual (including
+        # slip); it is not the full marginal velocity uncertainty. Omitting
+        # this transport invents body-velocity uncertainty from a common
+        # rotation and loses the attitude/velocity/position cross blocks.
         # The position noise above belongs to the antenna fix. For physical
         # true-minus-estimate nav errors, p = antenna - R*lever gives
         # dp = dantenna + skew(R*lever)*dtheta. Transport the joint prior,
         # including the attitude/position correlation, before make_filter
         # converts it to its own error coordinates. Course/fix and alignment
         # correlations absent from the source prior remain an approximation.
-        antenna_to_imu = np.eye(15)
-        antenna_to_imu[6:9, :3] = skew(R_now @ lever)
-        P0 = antenna_to_imu @ P0 @ antenna_to_imu.T
+        state_transport = np.eye(15)
+        state_transport[3:6, :3] = -skew(v_now)
+        state_transport[6:9, :3] = skew(R_now @ lever)
+        P0 = state_transport @ P0 @ state_transport.T
         info.update(course_epoch_s=float(now), window_fixes=int(len(ts)),
                     regression_speed_mps=speed, window_turn_deg=float(turn),
                     fit_rms_m=rms_h, skipped=reasons,
