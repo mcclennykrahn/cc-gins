@@ -173,7 +173,10 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
     n_static = detect_static_prefix(t, gyro, accel, dt, accel_sigma, gyro_sigma, cfg)
     info['static_prefix_s'] = n_static * dt
     bg = np.zeros(3)
-    bg_sigma = np.full(3, 40 * DEG / 3600)
+    # Retain the conservative startup floors, but never replace a supplied
+    # poorer turn-on bias distribution with a smaller, fixed covariance.
+    # A static z-rate observation below supersedes only that observed axis.
+    bg_sigma = np.full(3, max(40., imu_spec.gyro_bias_sigma) * DEG / 3600)
     # Quiet IMU data cannot distinguish rest from uniform translation. If the
     # quiet prefix consumes every possible course epoch, try the independently
     # GNSS-acceleration-bounded moving-leveling path instead of refusing solely
@@ -326,7 +329,7 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         P0[3:6, 3:6] = np.eye(3) * sig_vel**2
         P0[6:9, 6:9] = np.diag([sig_h, sig_h, sig_v])**2
         P0[9:12, 9:12] = np.diag(bg_sigma**2)
-        P0[12:15, 12:15] = np.eye(3) * (8e-3 * 9.81)**2
+        P0[12:15, 12:15] = np.eye(3) * (max(8., imu_spec.accel_bias_sigma) * 1e-3 * 9.81)**2
         info.update(course_epoch_s=float(now), window_fixes=int(len(ts)),
                     regression_speed_mps=speed, window_turn_deg=float(turn),
                     fit_rms_m=rms_h, skipped=reasons,
