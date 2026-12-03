@@ -1,5 +1,8 @@
 # cc-gins：一致性校准的学习辅助 GNSS/INS 组合导航
 
+> **进度快照（2026-12-02，UTC-8）**：方案审计进行中，**尚未达到 V0.8**（`confirmed_v08=false`，DETECTION 未通过）。当前做到哪一步、方法与已知不足见 [docs/STATUS.md](docs/STATUS.md)。
+
+
 **cc-gins**（Consistency-Calibrated GNSS/INS）是一个可运行、可测试的松组合导航原型。它解决的问题是：在 GNSS 中断时，用学习得到的车辆运动伪观测来约束惯导漂移，同时评估学习观测方差与滤波协方差的经验一致性；在 GNSS 被慢漂移欺骗时，能够检测出来并把它剔除。
 
 > ⚠️ 本仓库的数值结果全部由下文脚本实际运行得到，分三部分：(a) **仿真数据**（`ccgins/sim.py`）；(b) **KITTI raw 真实 OXTS 数据**（真实 IMU 与真值轨迹，但 GNSS 为合成：1 Hz、带中断/欺骗；并在 OXTS IMU 上注入了 MEMS 级误差）；(c) **i2Nav awesome-gins 真实数据**（真实 MEMS IMU×4 + 真实 RTK + 真值，第 6 节）。
