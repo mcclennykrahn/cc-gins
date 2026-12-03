@@ -167,3 +167,32 @@ def test_long_zaru_window_can_include_rotation_before_endpoint_stop():
     assert detector.quiet < len(gyro)
     assert gyro[:, 2].mean() == pytest.approx(.008)
     assert np.all(gyro[-detector.quiet:, 2] == 0.)
+
+
+@pytest.mark.parametrize("window_s", [0.0, 1.0])
+def test_invalid_wheel_sample_revokes_stop_before_same_epoch_update(window_s):
+    raw = load_config("configs/example_sim_wheel_stop.yaml")
+    raw["scenario"]["duration"] = 4.0
+    raw["gnss"]["outages"] = [{"start": 0.0, "duration": 5.0}]
+    raw["wheel"]["sigma"] = .01
+    truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=900)
+    wheel = _wheel_input(raw, truth, 900)
+    wheel.speed[:] = 0.0
+    wheel.valid[np.isclose(wheel.t, 2.0)] = False
+    cfg = dataclasses.replace(_filter_config(raw), zupt_odometry_window_s=window_s)
+    batch = run(truth, imu, gnss, spec, gs, cfg, odometry=wheel, log_covariance=True)
+    nav = StreamingNavigator.from_truth(truth, spec, gs, cfg)
+    for j, t in enumerate(wheel.t):
+        nav.push_odometry(t, wheel.speed[j], wheel.sigma[j], wheel.C_vb, wheel.lever_b,
+                          valid=wheel.valid[j])
+    for t, accel, gyro in zip(imu.t, imu.accel, imu.gyro):
+        nav.push_imu(t, accel, gyro)
+
+    times = np.asarray(batch.extra["motion"]["zupt_times"])
+    assert np.any(np.isclose(times, 1.9))
+    first_possible = 2.3 if window_s == 0 else 3.1
+    assert not np.any((times >= 2.0) & (times < first_possible - 1e-9))
+    assert np.any(times >= first_possible)
+    assert nav.motion == batch.extra["motion"]
+    np.testing.assert_allclose(nav.filter.p, batch.p_est[-1], atol=1e-10, rtol=0)
+    np.testing.assert_allclose(nav.filter.P, batch.extra["covariance"][-1], atol=1e-10, rtol=0)

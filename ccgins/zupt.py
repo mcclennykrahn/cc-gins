@@ -249,6 +249,12 @@ class OdometryStopGuard:
         self.count = 0
         self.hist = deque()
 
+    def invalidate(self):
+        """Discard wheel-zero evidence on an explicitly invalid sample."""
+        self.count = 0
+        self.last = -np.inf
+        self.hist.clear()
+
     def observe(self, t, speed, sigma, accepted):
         if self.window_s > 0:
             if not accepted or (self.hist and t - self.hist[-1][0] > .200000001):

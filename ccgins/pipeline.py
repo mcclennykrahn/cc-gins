@@ -444,6 +444,9 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
         # Only samples already propagated are visible to the causal detector.
         stationary = False if detector is None else detector.step(
             imu.gyro[k], imu.accel[k], np.linalg.norm(A.v))
+        j = odo_at.get(kk)
+        if j is not None and not odometry.valid[j]:
+            odo_stop.invalidate()
         # A quiet IMU and a small FILTER speed cannot independently prove rest.
         # Once GNSS has confirmed rest, retain it through an outage only while
         # the IMU dwell remains uninterrupted. New outage stops need the opt-in
@@ -468,16 +471,14 @@ def run(truth, imu, gnss, imu_spec, gnss_spec, cfg: Config, pred=None, odometry=
                     motion['zaru_accepted'] = motion.get('zaru_accepted', 0) + int(zi.accepted)
             if B is not None:
                 zupt_update(B, cfg.zupt_sigma, gate=float(chi2.ppf(.999, 3)))
-        if kk in odo_at:
-            j = odo_at[kk]
-            if odometry.valid[j]:
-                motion['odometry_attempted'] += 1
-                for F in ([A] if B is None else [A, B]):
-                    info = mounted_odometry_update(F, odometry.speed[j], odometry.sigma[j],
-                        imu.gyro[k], odometry.C_vb, odometry.lever_b)
-                    if F is A:
-                        motion['odometry_accepted'] += int(info.accepted)
-                        odo_stop.observe(t, odometry.speed[j], odometry.sigma[j], info.accepted)
+        if j is not None and odometry.valid[j]:
+            motion['odometry_attempted'] += 1
+            for F in ([A] if B is None else [A, B]):
+                info = mounted_odometry_update(F, odometry.speed[j], odometry.sigma[j],
+                    imu.gyro[k], odometry.C_vb, odometry.lever_b)
+                if F is A:
+                    motion['odometry_accepted'] += int(info.accepted)
+                    odo_stop.observe(t, odometry.speed[j], odometry.sigma[j], info.accepted)
 
         if kk in heading_at and heading.valid[heading_at[kk]]:
             from .heading import heading_update
