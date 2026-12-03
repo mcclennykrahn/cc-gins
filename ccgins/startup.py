@@ -29,7 +29,7 @@ from dataclasses import dataclass, field, replace
 
 import numpy as np
 
-from .geometry import euler_to_rot, so3_exp
+from .geometry import euler_to_rot, skew, so3_exp
 
 DEG = np.pi / 180.0
 
@@ -351,6 +351,15 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         ba_var = ((max(8., imu_spec.accel_bias_sigma) * 1e-3 * 9.81)**2
                   + d['accel_bias_rw']**2 * bias_age)
         P0[12:15, 12:15] = np.eye(3) * ba_var
+        # The position noise above belongs to the antenna fix. For physical
+        # true-minus-estimate nav errors, p = antenna - R*lever gives
+        # dp = dantenna + skew(R*lever)*dtheta. Transport the joint prior,
+        # including the attitude/position correlation, before make_filter
+        # converts it to its own error coordinates. Course/fix and alignment
+        # correlations absent from the source prior remain an approximation.
+        antenna_to_imu = np.eye(15)
+        antenna_to_imu[6:9, :3] = skew(R_now @ lever)
+        P0 = antenna_to_imu @ P0 @ antenna_to_imu.T
         info.update(course_epoch_s=float(now), window_fixes=int(len(ts)),
                     regression_speed_mps=speed, window_turn_deg=float(turn),
                     fit_rms_m=rms_h, skipped=reasons,
