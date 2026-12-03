@@ -340,8 +340,10 @@ def _steady_window(t, gyro, dt, gnss, cfg, sig):
     """First moving window that is straight with small mean acceleration.
 
     Mean specific force equals gravity + mean vehicle acceleration, so leveling error is about
-    a/g. The horizontal acceleration is bounded with a quadratic GNSS fit (estimate + 1 sigma);
-    the net rotation is the norm of the integrated gyro vector (oscillation cancels, a turn
+    a/g. The horizontal acceleration is bounded with a quadratic GNSS fit (estimate + 1 sigma),
+    qualified by a sensor-scale residual check. Higher-order motion can have a zero quadratic
+    coefficient despite nonzero mean physical acceleration; the coefficient alone is insufficient.
+    The net rotation is the norm of the integrated gyro vector (oscillation cancels, a turn
     does not). Returns (k0, k1, accel_bound) or None.
     """
     gt, gp, gv = np.asarray(gnss.t), np.asarray(gnss.pos), np.asarray(gnss.valid)
@@ -358,6 +360,10 @@ def _steady_window(t, gyro, dt, gnss, cfg, sig):
         tc = ts - ts.mean()
         A = np.column_stack([np.ones_like(tc), tc, 0.5 * tc**2])
         coef, *_ = np.linalg.lstsq(A, ps[:, :2], rcond=None)
+        residual = ps[:, :2] - A @ coef
+        rms_h = float(np.sqrt(np.mean(np.sum(residual**2, axis=1)) / 2))
+        if rms_h > cfg.max_residual_k * sig:
+            continue
         speed = np.hypot(*coef[1])
         if speed < cfg.min_speed:
             continue
