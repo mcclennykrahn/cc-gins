@@ -278,15 +278,25 @@ class OdometryStopGuard:
 def zaru_update(nav, gyro_window, gyro_density, dt, axes=(2,), gate: float | None = None):
     """Zero angular-rate update on selected body axes during a confirmed stop.
 
-    A stopped ground vehicle cannot yaw, so the mean body-z gyro over the window measures
-    the z gyro bias (roll/pitch may still move on suspension, hence z only by default).
-    z = mean(gyro_window[:, axes]), h = bg[axes], R = density^2 / (n dt) (white noise mean).
+    The mean body-z gyro measures bias plus projected Earth rate at rest.
+    Suspension can still induce roll and pitch rates, so only z is used by default.
+    Measurement variance is the white gyro density squared over the window duration.
     """
+    from .geometry import skew
+
     g = np.asarray(gyro_window, float)
     ax = list(axes)
     z = g[:, ax].mean(axis=0)
     H = np.zeros((len(ax), 15))
-    for i, a in enumerate(ax):
-        H[i, 9 + a] = 1.0
+    H[:, 9:12] = np.eye(3)[ax]
+    predicted = nav.bg[ax]
+    earth_rate = nav.earth["w_ie"]
+    if earth_rate is not None:
+        rate_b = nav.R.T @ earth_rate
+        attitude_jacobian = skew(rate_b)
+        if nav.kind == "inekf":
+            attitude_jacobian = attitude_jacobian @ nav.R.T
+        H[:, :3] = attitude_jacobian[ax]
+        predicted = predicted + rate_b[ax]
     Rm = np.eye(len(ax)) * gyro_density**2 / (len(g) * dt)
-    return nav.update(z - nav.bg[ax], H, Rm, gate=gate)
+    return nav.update(z - predicted, H, Rm, gate=gate)

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import bisect
 import heapq
+from collections import deque
 from dataclasses import dataclass
 
 import numpy as np
@@ -99,10 +100,16 @@ class StreamingNavigator:
         self.detector = None
         if self.cfg.motion_every < 1 or not np.isfinite(self.cfg.zupt_sigma) or self.cfg.zupt_sigma <= 0:
             raise ValueError("invalid motion cadence/sigma")
+        if self.cfg.zaru and not self.cfg.zupt:
+            raise ValueError("zaru rides on accepted ZUPTs; enable zupt")
+        if not np.isfinite(self.cfg.zupt_odometry_window_s) or self.cfg.zupt_odometry_window_s < 0:
+            raise ValueError("zupt_odometry_window_s must be finite and nonnegative")
+        self._zaru_gyro = deque(maxlen=self.cfg.motion_every) if self.cfg.zaru else None
         if self.cfg.zupt:
             if imu_spec is None or dt is None:
                 raise ValueError("ZUPT requires imu_spec and fixed dt")
             d = imu_spec.densities()
+            self._zupt_gyro_density = d['gyro']
             self.detector = AdaptiveZeroVelocity(
                 self.cfg.zupt_accel_var if self.cfg.zupt_accel_var is not None else 4*d['accel']**2/dt,
                 self.cfg.zupt_gyro_var if self.cfg.zupt_gyro_var is not None else 4*d['gyro']**2/dt,
@@ -114,7 +121,7 @@ class StreamingNavigator:
         self._stop = False
         self._confirmations = 0
         self._previous_fix = None
-        self._odo_stop = OdometryStopGuard()
+        self._odo_stop = OdometryStopGuard(self.cfg.zupt_odometry_window_s)
         self.motion = dict(zupt_attempted=0, zupt_accepted=0, odometry_attempted=0,
                            odometry_accepted=0, zupt_times=[], unconfirmed_stop_vetoes=0)
 
@@ -225,7 +232,9 @@ class StreamingNavigator:
         heapq.heappush(self._odo_epochs, t)
 
     def _apply_motion(self, t, gyro, acc):
-        from .zupt import zupt_update, mounted_odometry_update
+        from .zupt import zupt_update, mounted_odometry_update, zaru_update
+        if self._zaru_gyro is not None:
+            self._zaru_gyro.append(gyro)
         stationary = False if self.detector is None else self.detector.step(gyro, acc, np.linalg.norm(self.filter.v))
         if self.detector is not None and self.detector.quiet == 0:
             self._stop = False
@@ -238,6 +247,10 @@ class StreamingNavigator:
                 self.motion['zupt_accepted'] += int(info.accepted)
                 if info.accepted:
                     self.motion['zupt_times'].append(float(t))
+                    if self._zaru_gyro is not None:
+                        zi = zaru_update(self.filter, self._zaru_gyro, self._zupt_gyro_density,
+                                         self.dt, gate=float(chi2.ppf(.999, 1)))
+                        self.motion['zaru_accepted'] = self.motion.get('zaru_accepted', 0) + int(zi.accepted)
             else:
                 self.motion['unconfirmed_stop_vetoes'] += 1
         if self._odo_epochs and abs(self._odo_epochs[0]-t) <= _EPS:

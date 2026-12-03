@@ -5,9 +5,11 @@ import numpy as np
 import pytest
 
 from ccgins.cli import _build_inputs, _filter_config, _wheel_input, load_config
-from ccgins.filters import InEKF, NoiseParams
+from ccgins.filters import ESKF, InEKF, NoiseParams
+from ccgins.geometry import so3_exp
 from ccgins.pipeline import Config, run
 from ccgins.sim import ImuSpec
+from ccgins.stream import StreamingNavigator
 from ccgins.zupt import OdometryStopGuard, zaru_update
 
 
@@ -66,6 +68,34 @@ def test_zaru_pulls_only_the_z_gyro_bias_toward_the_stationary_mean():
     assert np.allclose(F.bg[:2], 0.0)   # roll/pitch rates at rest are not used
 
 
+@pytest.mark.parametrize("filter_class", [ESKF, InEKF])
+def test_earth_aware_zaru_prediction_and_attitude_jacobian(filter_class, monkeypatch):
+    earth_rate = np.array([0., 5.156304e-5, 5.156304e-5])
+    rotation = so3_exp(np.array([.2, -.3, .5]))
+    noise = NoiseParams.from_spec(ImuSpec())
+    nav = filter_class(rotation, np.zeros(3), np.zeros(3), np.eye(15), noise,
+                       bg=np.array([1e-5, 2e-5, 3e-5]),
+                       earth={"w_ie": earth_rate, "g": np.array([0., 0., -9.81])})
+    measured = nav.bg + rotation.T @ earth_rate
+    update = nav.update
+    monkeypatch.setattr(nav, "update", lambda residual, H, *args, **kwargs: (residual, H))
+    residual, H = zaru_update(nav, measured[None, :], noise.gyro, .01, axes=(0, 1, 2))
+    np.testing.assert_allclose(residual, 0., atol=1e-16)
+    for column in range(3):
+        dx = np.zeros(15)
+        dx[column] = 1e-5
+        plus, minus = nav.copy(), nav.copy()
+        plus._inject(dx)
+        minus._inject(-dx)
+        derivative = (plus.R.T @ earth_rate - minus.R.T @ earth_rate) / (2 * dx[column])
+        np.testing.assert_allclose(H[:, column], derivative, atol=1e-13)
+
+    monkeypatch.setattr(nav, "update", update)
+    initial_bias = nav.bg.copy()
+    assert zaru_update(nav, measured[None, :], noise.gyro, .01).accepted
+    np.testing.assert_array_equal(nav.bg, initial_bias)
+
+
 def test_pipeline_stop_updates_fire_only_when_configured():
     raw = load_config('configs/example_sim_wheel_stop.yaml')
     raw = copy.deepcopy(raw)
@@ -87,3 +117,31 @@ def test_pipeline_stop_updates_fire_only_when_configured():
     with pytest.raises(ValueError):
         run(truth, imu, gnss, spec, gs, dataclasses.replace(cfg, zupt_odometry_window_s=-1.0),
             odometry=odo)
+
+
+def test_earth_aware_wheel_stop_batch_stream_parity():
+    raw = load_config('configs/example_sim_wheel_stop.yaml')
+    raw['scenario']['duration'] = 8.0
+    raw['filter']['earth_rate_enu'] = [0., 5.156304e-5, 5.156304e-5]
+    truth, imu, gnss, spec, gs = _build_inputs(raw, seed_override=900)
+    odo = _wheel_input(raw, truth, 900)
+    cfg = _filter_config(raw)
+    batch = run(truth, imu, gnss, spec, gs, cfg, odometry=odo, log_covariance=True)
+    nav = StreamingNavigator.from_truth(truth, spec, gs, cfg)
+    for j in np.flatnonzero(gnss.valid):
+        nav.push_gnss(gnss.t[j], gnss.pos[j], np.diag(gnss.sigma**2))
+    for j, t in enumerate(odo.t):
+        nav.push_odometry(t, odo.speed[j], odo.sigma[j], odo.C_vb, odo.lever_b, odo.valid[j])
+    for t, acc, gyro in zip(imu.t, imu.accel, imu.gyro):
+        nav.push_imu(t, acc, gyro)
+
+    assert nav.motion['zaru_accepted'] > 0
+    assert nav.motion == batch.extra['motion']
+    np.testing.assert_allclose(nav.filter.p, batch.p_est[-1], atol=1e-10, rtol=0)
+    np.testing.assert_allclose(nav.filter.bg, batch.extra['bias_est'][-1, :3], atol=1e-12, rtol=0)
+    np.testing.assert_allclose(nav.filter.P, batch.extra['covariance'][-1], atol=1e-10, rtol=0)
+    with pytest.raises(ValueError, match="enable zupt"):
+        StreamingNavigator.from_truth(truth, spec, gs, dataclasses.replace(cfg, zupt=False))
+    with pytest.raises(ValueError, match="odometry_window_s"):
+        StreamingNavigator.from_truth(
+            truth, spec, gs, dataclasses.replace(cfg, zupt_odometry_window_s=-1.0))
