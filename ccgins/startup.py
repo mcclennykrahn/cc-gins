@@ -77,6 +77,16 @@ def _yaw(R):
     return float(np.arctan2(R[1, 0], R[0, 0]))
 
 
+def _static_bias_walk_time(n, k, dt):
+    """Variance / density² of b[k] - mean(b[:n]) for sampled random walk.
+
+    Increments inside the mean have weights 1/n,...,(n-1)/n;
+    increments after the window have unit weight. The common first increment
+    cancels. This is a marginal variance, not a joint alignment covariance.
+    """
+    return dt * ((n - 1) * (2 * n - 1) / (6 * n) + k - n + 1)
+
+
 def detect_static_prefix(t, gyro, accel, dt, accel_sigma, gyro_sigma, cfg: StartupConfig):
     """Length (samples) of the initial static prefix built from whole quiet blocks."""
     n_block = max(2, int(round(cfg.block_s / dt)))
@@ -328,8 +338,19 @@ def _startup_prefix(imu, gnss, lever_arm, imu_spec, gnss_spec, cfg, earth):
         P0[0:3, 0:3] = np.diag([sig_tilt, sig_tilt, sig_yaw])**2
         P0[3:6, 3:6] = np.eye(3) * sig_vel**2
         P0[6:9, 6:9] = np.diag([sig_h, sig_h, sig_v])**2
-        P0[9:12, 9:12] = np.diag(bg_sigma**2)
-        P0[12:15, 12:15] = np.eye(3) * (max(8., imu_spec.accel_bias_sigma) * 1e-3 * 9.81)**2
+        # Bias priors precede sample zero (simulate_imu draws a walk increment
+        # there). Carry diffusion through the accepted startup sample. For an
+        # observed static z-rate mean, use mean-to-current diffusion instead:
+        # the turn-on bias cancels, but subsequent random walk does not.
+        bias_age = (k_now + 1) * dt
+        bg_var = bg_sigma**2 + d['gyro_bias_rw']**2 * bias_age
+        if info['gyro_bias_init'] == 'static_mean_z':
+            bg_var[2] = (bg_sigma[2]**2 + d['gyro_bias_rw']**2
+                         * _static_bias_walk_time(n_static, k_now, dt))
+        P0[9:12, 9:12] = np.diag(bg_var)
+        ba_var = ((max(8., imu_spec.accel_bias_sigma) * 1e-3 * 9.81)**2
+                  + d['accel_bias_rw']**2 * bias_age)
+        P0[12:15, 12:15] = np.eye(3) * ba_var
         info.update(course_epoch_s=float(now), window_fixes=int(len(ts)),
                     regression_speed_mps=speed, window_turn_deg=float(turn),
                     fit_rms_m=rms_h, skipped=reasons,

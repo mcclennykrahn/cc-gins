@@ -39,6 +39,8 @@ def test_default_startup_keeps_legacy_conservative_bias_floors():
     raw = load_config('configs/example_sim.yaml')
     raw['scenario']['duration'] = 25.
     _, imu, gnss, spec, gs = _build_inputs(raw, seed_override=900)
+    # Legacy floors are the zero-diffusion limit; elapsed walk is additional.
+    spec = replace(spec, gyro_bias_rw=0., accel_bias_rw=0.)
     res = sensor_startup(imu, gnss, gs.lever_arm, spec, gs)
     assert res.status == 'ok'
     np.testing.assert_allclose(np.diag(res.P0)[9:11], (40*np.pi/180/3600)**2)
